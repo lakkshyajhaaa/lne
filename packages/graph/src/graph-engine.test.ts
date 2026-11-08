@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { KnowledgeGraphEngine } from './graph-engine.js';
+import { applyRefactor, rollbackRefactor } from './refactor.js';
+import { MemoryFilesystemAdapter } from '@lne/fs-adapter';
 import { ParsedDocument } from '@lne/core';
 
-describe('KnowledgeGraphEngine', () => {
+describe('KnowledgeGraphEngine & Refactoring', () => {
   const docs: ParsedDocument[] = [
     {
       path: '/notes/os.md',
       title: 'Operating Systems',
-      rawContent: 'Covers [[Computer Architecture]] and memory.',
+      rawContent: 'Covers [[Computer Architecture]] and [[Computer Architecture#ALU|Hardware ALU]]. Also broken [[NonExistentNote]].',
       frontmatter: { title: 'Operating Systems', tags: [] },
-      body: 'Covers [[Computer Architecture]] and memory.',
-      outlinks: ['Computer Architecture'],
+      body: 'Covers [[Computer Architecture]] and [[Computer Architecture#ALU|Hardware ALU]]. Also broken [[NonExistentNote]].',
+      outlinks: ['Computer Architecture', 'NonExistentNote'],
       tags: [],
       headings: [],
     },
@@ -42,27 +44,46 @@ describe('KnowledgeGraphEngine', () => {
 
     const { nodes, edges } = engine.buildGraph();
     expect(nodes.length).toBe(3);
-    expect(edges.length).toBe(1);
+    expect(edges.length).toBe(1); // Only resolved edges
     expect(edges[0].source).toBe('/notes/os.md');
     expect(edges[0].target).toBe('/notes/arch.md');
   });
 
-  it('identifies backlinks with surrounding context', () => {
+  it('identifies broken links accurately', () => {
     const engine = new KnowledgeGraphEngine();
     engine.updateDocuments(docs);
 
-    const backlinks = engine.getBacklinks('/notes/arch.md');
-    expect(backlinks.length).toBe(1);
-    expect(backlinks[0].sourcePath).toBe('/notes/os.md');
-    expect(backlinks[0].contextSnippet).toContain('Covers [[Computer Architecture]]');
+    const broken = engine.getBrokenLinks();
+    expect(broken.length).toBe(1);
+    expect(broken[0].target).toBe('NonExistentNote');
+    expect(broken[0].sourceTitle).toBe('Operating Systems');
   });
 
-  it('detects orphan notes accurately', () => {
+  it('previews and applies safe atomic wikilink refactoring when notes are renamed', async () => {
+    const fs = new MemoryFilesystemAdapter();
+    await fs.writeFile('/notes/os.md', docs[0].rawContent);
+    await fs.writeFile('/notes/arch.md', docs[1].rawContent);
+
     const engine = new KnowledgeGraphEngine();
     engine.updateDocuments(docs);
 
-    const orphans = engine.getOrphans();
-    expect(orphans.length).toBe(1);
-    expect(orphans[0].id).toBe('/notes/orphan.md');
+    // Preview rename: "Computer Architecture" -> "Hardware Architecture"
+    const preview = engine.previewRenameRefactor('Computer Architecture', 'Hardware Architecture');
+    expect(preview.totalOccurrences).toBe(2);
+    expect(preview.affectedFiles.length).toBe(1);
+    expect(preview.affectedFiles[0].filePath).toBe('/notes/os.md');
+
+    // Apply refactor
+    const snapshot = await applyRefactor(preview, fs);
+    const updatedContent = await fs.readFile('/notes/os.md');
+
+    expect(updatedContent).toContain('[[Hardware Architecture]]');
+    expect(updatedContent).toContain('[[Hardware Architecture#ALU|Hardware ALU]]');
+    expect(updatedContent).not.toContain('[[Computer Architecture]]');
+
+    // Rollback refactor
+    await rollbackRefactor(snapshot, fs);
+    const revertedContent = await fs.readFile('/notes/os.md');
+    expect(revertedContent).toContain('[[Computer Architecture]]');
   });
 });

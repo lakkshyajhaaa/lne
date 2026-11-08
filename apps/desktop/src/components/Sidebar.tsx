@@ -13,9 +13,12 @@ import {
   ChevronDown,
   ChevronRight,
   FolderPlus,
-  Hash
+  Hash,
+  Sparkles,
+  AlertCircle
 } from 'lucide-react';
 import { FileNode } from '@lne/core';
+import { SerializableTagNode } from '@lne/parser';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
 export const Sidebar: React.FC = () => {
@@ -25,7 +28,8 @@ export const Sidebar: React.FC = () => {
     activeSidebarTab,
     searchQuery,
     searchResults,
-    allTags,
+    tagTree,
+    brokenLinks,
     openFile,
     createFile,
     createFolder,
@@ -34,9 +38,11 @@ export const Sidebar: React.FC = () => {
     setActiveSidebarTab,
     setSearchQuery,
     setViewMode,
+    setIsTemplatesModalOpen,
   } = useWorkspace();
 
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
+  const [collapsedTags, setCollapsedTags] = useState<Set<string>>(new Set());
   const [newFileInputPath, setNewFileInputPath] = useState<string | null>(null);
   const [newFolderNameInput, setNewFolderNameInput] = useState<string | null>(null);
   const [fileNameInput, setFileNameInput] = useState('');
@@ -50,6 +56,18 @@ export const Sidebar: React.FC = () => {
         next.delete(path);
       } else {
         next.add(path);
+      }
+      return next;
+    });
+  };
+
+  const toggleTag = (fullPath: string) => {
+    setCollapsedTags((prev) => {
+      const next = new Set(prev);
+      if (next.has(fullPath)) {
+        next.delete(fullPath);
+      } else {
+        next.add(fullPath);
       }
       return next;
     });
@@ -220,6 +238,54 @@ export const Sidebar: React.FC = () => {
     });
   };
 
+  const renderTagTree = (nodes: SerializableTagNode[], depth: number = 0) => {
+    return nodes.map((node) => {
+      const hasChildren = node.children && node.children.length > 0;
+      const isCollapsed = collapsedTags.has(node.fullPath);
+
+      return (
+        <div key={node.fullPath} className="flex flex-col select-none">
+          <div
+            onClick={() => {
+              setSearchQuery(`tag:${node.fullPath}`);
+              setActiveSidebarTab('search');
+            }}
+            style={{ paddingLeft: `${depth * 14 + 8}px` }}
+            className="flex items-center justify-between py-1.5 pr-2 rounded mx-1 hover:bg-slate-800/50 cursor-pointer text-xs group transition-colors"
+          >
+            <div className="flex items-center gap-1.5 text-slate-300 group-hover:text-blue-400 font-mono truncate">
+              {hasChildren ? (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleTag(node.fullPath);
+                  }}
+                  className="p-0.5 hover:text-white"
+                >
+                  {isCollapsed ? (
+                    <ChevronRight className="w-3 h-3 text-slate-500" />
+                  ) : (
+                    <ChevronDown className="w-3 h-3 text-slate-500" />
+                  )}
+                </button>
+              ) : (
+                <Hash className="w-3 h-3 text-slate-500 group-hover:text-blue-400" />
+              )}
+              <span className="truncate">{node.segment}</span>
+            </div>
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
+              {node.count}
+            </span>
+          </div>
+
+          {hasChildren && !isCollapsed && (
+            <div>{renderTagTree(node.children, depth + 1)}</div>
+          )}
+        </div>
+      );
+    });
+  };
+
   return (
     <aside className="w-64 border-r border-slate-800 bg-[#090d16] flex flex-col shrink-0 select-none">
       {/* Sidebar Navigation Tabs */}
@@ -280,16 +346,23 @@ export const Sidebar: React.FC = () => {
               <span>Workspace Files</span>
               <div className="flex items-center gap-1">
                 <button
+                  onClick={() => setIsTemplatesModalOpen(true)}
+                  className="p-1 hover:text-blue-400 hover:bg-slate-800 rounded"
+                  title="New Note from Template"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                </button>
+                <button
                   onClick={() => setNewFileInputPath('/')}
                   className="p-1 hover:text-white hover:bg-slate-800 rounded"
-                  title="New Note at Root"
+                  title="New Blank Note"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setNewFolderNameInput('/')}
                   className="p-1 hover:text-white hover:bg-slate-800 rounded"
-                  title="New Folder at Root"
+                  title="New Folder"
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
                 </button>
@@ -364,6 +437,19 @@ export const Sidebar: React.FC = () => {
               ))}
             </div>
 
+            {/* Broken Links Alert if any exist */}
+            {brokenLinks.length > 0 && (
+              <div className="p-2 rounded bg-amber-950/20 border border-amber-500/30 text-[11px] text-amber-300">
+                <div className="flex items-center gap-1.5 font-semibold mb-1">
+                  <AlertCircle className="w-3 h-3 text-amber-400" />
+                  <span>{brokenLinks.length} Broken Link(s)</span>
+                </div>
+                <div className="text-[10px] text-amber-400/80 font-mono">
+                  {brokenLinks.map((b) => b.target).join(', ')}
+                </div>
+              </div>
+            )}
+
             {/* Search match count */}
             <div className="text-[11px] text-slate-500">
               {searchQuery ? `${searchResults.length} matches found` : 'Type to search across workspace'}
@@ -394,33 +480,20 @@ export const Sidebar: React.FC = () => {
         {activeSidebarTab === 'tags' && (
           <div className="px-3 flex flex-col gap-1">
             <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
-              Tags Taxonomy ({allTags.length})
+              Hierarchical Taxonomy
             </div>
-            {allTags.map(({ tag, count }) => (
-              <div
-                key={tag}
-                onClick={() => {
-                  setSearchQuery(`tag:${tag}`);
-                  setActiveSidebarTab('search');
-                }}
-                className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-slate-800/50 cursor-pointer text-xs group transition-colors"
-              >
-                <div className="flex items-center gap-1.5 text-slate-300 group-hover:text-blue-400 font-mono">
-                  <Hash className="w-3 h-3 text-slate-500 group-hover:text-blue-400" />
-                  <span>{tag}</span>
-                </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                  {count}
-                </span>
-              </div>
-            ))}
+            {tagTree.length > 0 ? (
+              renderTagTree(tagTree)
+            ) : (
+              <div className="text-slate-500 italic py-2 text-xs">No tags in workspace</div>
+            )}
           </div>
         )}
 
         {/* GRAPH TAB */}
         {activeSidebarTab === 'graph' && (
           <div className="px-3 py-2 text-xs text-slate-400">
-            <p className="mb-3">Interactive 2D knowledge graph is active in the main workspace canvas.</p>
+            <p className="mb-3">Interactive force-directed knowledge graph is active in the main workspace canvas.</p>
             <button
               onClick={() => setViewMode('graph')}
               className="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-medium transition-colors"

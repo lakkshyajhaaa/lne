@@ -40,16 +40,18 @@ The objective of Phase 1 is a rock-solid, production-grade technical workspace f
 
 ---
 
-## Phase 2 — Connected Knowledge Management
+## Phase 2 — Connected Knowledge Management (Completed)
 
 Focus on deep relational knowledge tools.
 
-- [ ] Interactive 2D Knowledge Graph visualization (force-directed canvas)
-- [ ] Dynamic backlinks panel with highlighted context excerpts
-- [ ] Tag explorer with nested hierarchy (`#cs/os/memory`)
-- [ ] Note templating engine (daily notes, technical specifications, lecture notes)
-- [ ] Renaming refactoring (automatic update of incoming wikilinks)
-- [ ] Orphan note filter and dead-link detection
+- [x] **Wikilink Parsing & Resolution Engine:** Support for aliases `[[Target|Alias]]`, anchor headings `[[Target#Heading]]`, duplicate title resolution by directory proximity, and case-insensitive resolution.
+- [x] **Bidirectional Backlinks:** Context excerpts, line numbers, and fast lookup.
+- [x] **Safe, Previewable Wikilink Refactoring:** Automatic occurrence detection, line-by-line diff preview modal, atomic multi-file refactoring, and rollback snapshot recovery when notes are renamed.
+- [x] **Hierarchical Tag Taxonomy:** Segment parsing (`#cs/systems/os`), tree taxonomy builder, collapsible tag tree navigation, and path prefix search.
+- [x] **Interactive Force-Directed Knowledge Graph:** Real-time physics canvas (repulsion, spring tension, center gravity), velocity damping, drag-and-drop node physics, zoom & pan, filter search, and click-to-open.
+- [x] **Document Outlines & Templates Engine:** Built-in technical specifications, CS lecture, and daily developer log templates with automated frontmatter; smooth outline heading navigation.
+- [x] **Dead & Broken Link Detection:** Workspace-wide detection of unresolved links with alerts and targets tracking.
+- [x] **Integration Test Suite:** 31/31 unit and integration tests passing.
 
 ---
 

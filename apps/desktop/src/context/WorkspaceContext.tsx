@@ -1,12 +1,18 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { FileNode, ParsedDocument, EditorViewMode, ThemeMode, SearchMatch, GraphNode, GraphEdge, BacklinkItem } from '@lne/core';
 import { MemoryFilesystemAdapter } from '@lne/fs-adapter';
-import { parseDocument } from '@lne/parser';
+import { parseDocument, buildTagTree, SerializableTagNode } from '@lne/parser';
 import { SearchEngine } from '@lne/search';
-import { KnowledgeGraphEngine } from '@lne/graph';
+import { KnowledgeGraphEngine, BrokenLinkItem, RefactorPreview, applyRefactor } from '@lne/graph';
 import { MockGitAdapter, GitRepoStatus } from '@lne/git-adapter';
 import { exportToHtml } from '@lne/renderer';
 import { SAMPLE_WORKSPACE_FILES } from '../sample-notes.js';
+
+interface PendingRefactorState {
+  oldPath: string;
+  newPath: string;
+  preview: RefactorPreview;
+}
 
 interface WorkspaceContextType {
   workspaceName: string;
@@ -22,18 +28,22 @@ interface WorkspaceContextType {
   searchResults: SearchMatch[];
   graphData: { nodes: GraphNode[]; edges: GraphEdge[] };
   backlinks: BacklinkItem[];
+  brokenLinks: BrokenLinkItem[];
   allTags: { tag: string; count: number }[];
+  tagTree: SerializableTagNode[];
   gitStatus: GitRepoStatus | null;
   isGitOpen: boolean;
   isTerminalOpen: boolean;
   activeSidebarTab: 'files' | 'search' | 'tags' | 'graph';
+  pendingRefactor: PendingRefactorState | null;
+  isTemplatesModalOpen: boolean;
 
   // Actions
   openFile: (path: string) => Promise<void>;
   closeTab: (path: string) => void;
   updateContent: (content: string) => void;
   saveCurrentFile: () => Promise<void>;
-  createFile: (parentDir: string, name: string) => Promise<void>;
+  createFile: (parentDir: string, name: string, content?: string) => Promise<void>;
   createFolder: (parentDir: string, name: string) => Promise<void>;
   renameFile: (oldPath: string, newPath: string) => Promise<void>;
   deleteFile: (path: string) => Promise<void>;
@@ -43,11 +53,15 @@ interface WorkspaceContextType {
   setActiveSidebarTab: (tab: 'files' | 'search' | 'tags' | 'graph') => void;
   setIsGitOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setIsTerminalOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  setIsTemplatesModalOpen: (open: boolean) => void;
   exportDocument: (format: 'html' | 'md') => void;
   stageFile: (filePath: string) => Promise<void>;
   unstageFile: (filePath: string) => Promise<void>;
   commitChanges: (message: string) => Promise<void>;
   refreshGitStatus: () => Promise<void>;
+  confirmPendingRefactor: () => Promise<void>;
+  skipPendingRefactor: () => Promise<void>;
+  cancelPendingRefactor: () => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType | null>(null);
@@ -69,6 +83,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeSidebarTab, setActiveSidebarTab] = useState<'files' | 'search' | 'tags' | 'graph'>('files');
   const [isGitOpen, setIsGitOpen] = useState(false);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
+  const [pendingRefactor, setPendingRefactor] = useState<PendingRefactorState | null>(null);
   const [gitStatus, setGitStatus] = useState<GitRepoStatus | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [allParsedDocs, setAllParsedDocs] = useState<Map<string, ParsedDocument>>(new Map());
@@ -82,7 +98,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const tree = await fs.buildFileTree('/');
       setFileTree(tree);
 
-      // Load initial file
       const initialContent = await fs.readFile('/Getting Started.md');
       setActiveContent(initialContent);
 
@@ -140,6 +155,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return graphEngine.getBacklinks(activeFilePath);
   }, [activeFilePath, graphEngine, allParsedDocs]);
 
+  // Broken links across workspace
+  const brokenLinks = useMemo(() => {
+    return graphEngine.getBrokenLinks();
+  }, [graphEngine, allParsedDocs]);
+
   // Knowledge Graph data
   const graphData = useMemo(() => {
     return graphEngine.buildGraph();
@@ -163,8 +183,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       .sort((a, b) => b.count - a.count);
   }, [allParsedDocs]);
 
+  // Hierarchical Tag Tree
+  const tagTree = useMemo(() => {
+    const tagCounts = new Map<string, number>();
+    for (const doc of allParsedDocs.values()) {
+      for (const tag of doc.tags) {
+        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      }
+    }
+    return buildTagTree(tagCounts);
+  }, [allParsedDocs]);
+
   const openFile = useCallback(async (path: string) => {
-    // If dirty, auto-save current
     if (isDirty && activeFilePath) {
       await fs.writeFile(activeFilePath, activeContent);
       setIsDirty(false);
@@ -210,9 +240,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await refreshGitStatus();
   }, [activeFilePath, activeContent, fs, refreshAllIndexes, refreshGitStatus]);
 
-  const createFile = useCallback(async (parentDir: string, name: string) => {
+  const createFile = useCallback(async (parentDir: string, name: string, content?: string) => {
     const fullPath = parentDir === '/' ? `/${name}` : `${parentDir}/${name}`;
-    const initialNote = `---
+    const initialNote = content ?? `---
 title: ${name.replace(/\.(md|markdown)$/i, '')}
 tags: []
 created: ${new Date().toISOString()}
@@ -234,13 +264,61 @@ Start typing your technical notes here...
   }, [fs, refreshAllIndexes]);
 
   const renameFile = useCallback(async (oldPath: string, newPath: string) => {
+    const oldTitle = oldPath.split('/').filter(Boolean).pop()?.replace(/\.(md|markdown)$/i, '') || '';
+    const newTitle = newPath.split('/').filter(Boolean).pop()?.replace(/\.(md|markdown)$/i, '') || '';
+
+    // Check if there are wikilinks referencing oldTitle
+    const preview = graphEngine.previewRenameRefactor(oldTitle, newTitle);
+    if (preview.totalOccurrences > 0) {
+      setPendingRefactor({
+        oldPath,
+        newPath,
+        preview,
+      });
+      return;
+    }
+
+    // Direct rename if no references
     await fs.rename(oldPath, newPath);
     if (activeFilePath === oldPath) {
       setActiveFilePath(newPath);
     }
     setOpenTabs((prev) => prev.map((t) => (t === oldPath ? newPath : t)));
     await refreshAllIndexes();
-  }, [fs, activeFilePath, refreshAllIndexes]);
+  }, [fs, activeFilePath, graphEngine, refreshAllIndexes]);
+
+  const confirmPendingRefactor = useCallback(async () => {
+    if (!pendingRefactor) return;
+    const { oldPath, newPath, preview } = pendingRefactor;
+
+    // 1. Refactor wikilinks across all referencing documents
+    await applyRefactor(preview, fs);
+
+    // 2. Rename note itself
+    await fs.rename(oldPath, newPath);
+    if (activeFilePath === oldPath) {
+      setActiveFilePath(newPath);
+    }
+    setOpenTabs((prev) => prev.map((t) => (t === oldPath ? newPath : t)));
+    setPendingRefactor(null);
+    await refreshAllIndexes();
+  }, [pendingRefactor, fs, activeFilePath, refreshAllIndexes]);
+
+  const skipPendingRefactor = useCallback(async () => {
+    if (!pendingRefactor) return;
+    const { oldPath, newPath } = pendingRefactor;
+    await fs.rename(oldPath, newPath);
+    if (activeFilePath === oldPath) {
+      setActiveFilePath(newPath);
+    }
+    setOpenTabs((prev) => prev.map((t) => (t === oldPath ? newPath : t)));
+    setPendingRefactor(null);
+    await refreshAllIndexes();
+  }, [pendingRefactor, fs, activeFilePath, refreshAllIndexes]);
+
+  const cancelPendingRefactor = useCallback(() => {
+    setPendingRefactor(null);
+  }, []);
 
   const deleteFile = useCallback(async (path: string) => {
     await fs.delete(path);
@@ -302,11 +380,15 @@ Start typing your technical notes here...
         searchResults,
         graphData,
         backlinks,
+        brokenLinks,
         allTags,
+        tagTree,
         gitStatus,
         isGitOpen,
         isTerminalOpen,
         activeSidebarTab,
+        pendingRefactor,
+        isTemplatesModalOpen,
         openFile,
         closeTab,
         updateContent,
@@ -321,11 +403,15 @@ Start typing your technical notes here...
         setActiveSidebarTab,
         setIsGitOpen,
         setIsTerminalOpen,
+        setIsTemplatesModalOpen,
         exportDocument,
         stageFile,
         unstageFile,
         commitChanges,
         refreshGitStatus,
+        confirmPendingRefactor,
+        skipPendingRefactor,
+        cancelPendingRefactor,
       }}
     >
       {children}

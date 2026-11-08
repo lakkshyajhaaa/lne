@@ -22,7 +22,8 @@ export const PreviewPane: React.FC = () => {
 
     const diagramContainers = containerRef.current.querySelectorAll('.mermaid-diagram-container');
     diagramContainers.forEach(async (el, idx) => {
-      const code = el.getAttribute('data-mermaid-code');
+      const preEl = el.querySelector('pre.mermaid');
+      const code = preEl?.textContent?.trim() || el.getAttribute('data-mermaid-code');
       if (!code) return;
 
       const id = `mermaid-svg-${idx}-${Date.now()}`;

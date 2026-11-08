@@ -90,6 +90,12 @@ export const InspectorPane: React.FC = () => {
                 {activeDoc.headings.map((h, i) => (
                   <div
                     key={`${h.id}-${i}`}
+                    onClick={() => {
+                      const el = document.getElementById(h.id);
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
                     style={{ paddingLeft: `${(h.level - 1) * 12 + 4}px` }}
                     className="py-1 px-2 rounded hover:bg-slate-800/60 text-slate-300 hover:text-blue-400 cursor-pointer truncate transition-colors"
                   >

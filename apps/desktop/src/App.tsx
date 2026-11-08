@@ -8,9 +8,20 @@ import { PreviewPane } from './components/PreviewPane.js';
 import { InspectorPane } from './components/InspectorPane.js';
 import { BottomPanel } from './components/BottomPanel.js';
 import { GraphView } from './components/GraphView.js';
+import { RefactorModal } from './components/RefactorModal.js';
+import { TemplatesModal } from './components/TemplatesModal.js';
 
 export const AppContent: React.FC = () => {
-  const { viewMode, activeFilePath } = useWorkspace();
+  const {
+    viewMode,
+    activeFilePath,
+    pendingRefactor,
+    confirmPendingRefactor,
+    skipPendingRefactor,
+    cancelPendingRefactor,
+    isTemplatesModalOpen,
+    setIsTemplatesModalOpen,
+  } = useWorkspace();
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#090d16] text-[#f8fafc] font-sans">
@@ -47,6 +58,21 @@ export const AppContent: React.FC = () => {
         {/* Right Inspector Sidebar (Outline, Backlinks, Frontmatter properties) */}
         {viewMode !== 'graph' && <InspectorPane />}
       </div>
+
+      {/* Wikilink Rename Refactoring Confirmation Modal */}
+      <RefactorModal
+        isOpen={Boolean(pendingRefactor)}
+        preview={pendingRefactor?.preview || null}
+        onConfirmRefactor={confirmPendingRefactor}
+        onSkipRefactor={skipPendingRefactor}
+        onCancel={cancelPendingRefactor}
+      />
+
+      {/* Note Creation from Templates Modal */}
+      <TemplatesModal
+        isOpen={isTemplatesModalOpen}
+        onClose={() => setIsTemplatesModalOpen(false)}
+      />
     </div>
   );
 };

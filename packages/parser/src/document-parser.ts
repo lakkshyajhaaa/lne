@@ -1,12 +1,12 @@
 import { ParsedDocument, HeadingItem } from '@lne/core';
 import { parseFrontmatter } from './frontmatter.js';
+import { extractWikilinks } from './wikilink.js';
+import { extractTags } from './tags.js';
 
 export function parseDocument(path: string, rawContent: string): ParsedDocument {
   const { metadata, body } = parseFrontmatter(rawContent);
 
   const headings: HeadingItem[] = [];
-  const outlinks: string[] = [];
-  const tagsSet = new Set<string>(metadata.tags || []);
   let extractedTitle = metadata.title;
 
   const lines = body.split(/\r?\n/);
@@ -16,15 +16,12 @@ export function parseDocument(path: string, rawContent: string): ParsedDocument 
     const line = lines[i];
     const trimmed = line.trim();
 
-    // Toggle fenced code block
     if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
       inCodeBlock = !inCodeBlock;
       continue;
     }
-
     if (inCodeBlock) continue;
 
-    // Headings
     const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -40,34 +37,22 @@ export function parseDocument(path: string, rawContent: string): ParsedDocument 
         extractedTitle = text;
       }
     }
-
-    // Wikilinks: [[Target Note]] or [[Target Note|Custom Alias]]
-    const wikilinkRegex = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
-    let linkMatch: RegExpExecArray | null;
-    while ((linkMatch = wikilinkRegex.exec(line)) !== null) {
-      const target = linkMatch[1].trim();
-      if (target && !outlinks.includes(target)) {
-        outlinks.push(target);
-      }
-    }
-
-    // Inline tags: e.g. #cs/algorithms or #react
-    // Avoid hex colors (#ffffff) or markdown headings (already checked)
-    const tagRegex = /(?:^|\s)#([a-zA-Z0-9_\-\/]+)(?=\s|$|[.,;:!?])/g;
-    let tagMatch: RegExpExecArray | null;
-    while ((tagMatch = tagRegex.exec(line)) !== null) {
-      const tag = tagMatch[1];
-      // Don't treat standalone numbers as tags
-      if (!/^\d+$/.test(tag)) {
-        tagsSet.add(tag);
-      }
-    }
   }
 
-  // Fallback title from path if none found
+  // Fallback title from path
   if (!extractedTitle) {
     const filename = path.split('/').filter(Boolean).pop() || 'Untitled';
     extractedTitle = filename.replace(/\.(md|markdown)$/i, '');
+  }
+
+  // Extract wikilinks and tags using dedicated AST helpers
+  const wikilinkTokens = extractWikilinks(body);
+  const outlinks = Array.from(new Set(wikilinkTokens.map((w) => w.target)));
+
+  const tagTokens = extractTags(body);
+  const tagSet = new Set<string>(metadata.tags || []);
+  for (const t of tagTokens) {
+    tagSet.add(t.fullTag);
   }
 
   return {
@@ -77,11 +62,11 @@ export function parseDocument(path: string, rawContent: string): ParsedDocument 
     frontmatter: {
       ...metadata,
       title: extractedTitle,
-      tags: Array.from(tagsSet),
+      tags: Array.from(tagSet),
     },
     body,
     outlinks,
-    tags: Array.from(tagsSet),
+    tags: Array.from(tagSet),
     headings,
   };
 }

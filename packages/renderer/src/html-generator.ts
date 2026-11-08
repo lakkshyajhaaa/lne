@@ -7,34 +7,38 @@ export interface RenderOptions {
 }
 
 export function renderMarkdownToHtml(markdown: string): string {
-  // 1. Math Blocks: $$ ... $$
-  let processed = markdown.replace(/\$\$([\s\S]*?)\$\$/g, (_, eq) => {
+  // 1. Extract and preserve fenced code blocks with placeholders
+  const codeBlocks: string[] = [];
+  let processed = markdown.replace(/```([a-zA-Z0-9_\-\+]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
+    const trimmedLang = lang.trim().toLowerCase();
+    const placeholder = `__LNE_CODE_BLOCK_${codeBlocks.length}__`;
+
+    if (trimmedLang === 'mermaid') {
+      const escapedCode = code.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      codeBlocks.push(`<div class="mermaid-diagram-container my-6 rounded-lg border border-slate-700/60 bg-slate-900/60 p-4 overflow-x-auto text-center">
+        <pre class="mermaid text-sm font-mono text-slate-300">${escapedCode}</pre>
+      </div>`);
+    } else {
+      const highlighted = highlightCode(code.trim(), trimmedLang);
+      codeBlocks.push(`<div class="code-block-container my-4 rounded-lg border border-slate-800 bg-slate-950/90 overflow-hidden text-left">
+        <div class="code-header flex items-center justify-between px-4 py-1.5 border-b border-slate-800 bg-slate-900/40 text-xs font-mono text-slate-400">
+          <span>${trimmedLang || 'text'}</span>
+        </div>
+        <pre class="p-4 overflow-x-auto font-mono text-xs leading-relaxed text-slate-200"><code>${highlighted}</code></pre>
+      </div>`);
+    }
+    return placeholder;
+  });
+
+  // 2. Math Blocks: $$ ... $$
+  processed = processed.replace(/\$\$([\s\S]*?)\$\$/g, (_, eq) => {
     const rendered = renderMath(eq, true);
     return `<div class="katex-block my-4 overflow-x-auto text-center py-2">${rendered}</div>`;
   });
 
-  // 2. Inline Math: $ ... $ (ensuring not matched with money e.g. $10)
+  // 3. Inline Math: $ ... $ (ensuring not matched with money e.g. $10)
   processed = processed.replace(/(?<!\\)\$([^\$\n]+?)(?<!\\)\$/g, (_, eq) => {
     return `<span class="katex-inline inline-block">${renderMath(eq, false)}</span>`;
-  });
-
-  // 3. Fenced Code Blocks: ```lang ... ```
-  processed = processed.replace(/```([a-zA-Z0-9_\-\+]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
-    const trimmedLang = lang.trim().toLowerCase();
-    if (trimmedLang === 'mermaid') {
-      const escapedCode = code.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return `<div class="mermaid-diagram-container my-6 rounded-lg border border-slate-700/60 bg-slate-900/60 p-4 overflow-x-auto text-center" data-mermaid-code="${escapedCode}">
-        <pre class="mermaid text-sm font-mono text-slate-300">${escapedCode}</pre>
-      </div>`;
-    }
-
-    const highlighted = highlightCode(code.trim(), trimmedLang);
-    return `<div class="code-block-container my-4 rounded-lg border border-slate-800 bg-slate-950/90 overflow-hidden text-left">
-      <div class="code-header flex items-center justify-between px-4 py-1.5 border-b border-slate-800 bg-slate-900/40 text-xs font-mono text-slate-400">
-        <span>${trimmedLang || 'text'}</span>
-      </div>
-      <pre class="p-4 overflow-x-auto font-mono text-xs leading-relaxed text-slate-200"><code>${highlighted}</code></pre>
-    </div>`;
   });
 
   // 4. Wikilinks: [[Target|Alias]] or [[Target]]
@@ -68,13 +72,31 @@ export function renderMarkdownToHtml(markdown: string): string {
     </div>`;
   });
 
-  // 7. Headings
-  processed = processed.replace(/^######\s+(.+)$/gm, '<h6 class="text-sm font-semibold text-slate-300 mt-4 mb-2">$1</h6>');
-  processed = processed.replace(/^#####\s+(.+)$/gm, '<h5 class="text-base font-semibold text-slate-200 mt-4 mb-2">$1</h5>');
-  processed = processed.replace(/^####\s+(.+)$/gm, '<h4 class="text-lg font-semibold text-slate-100 mt-5 mb-2">$1</h4>');
-  processed = processed.replace(/^###\s+(.+)$/gm, '<h3 class="text-xl font-semibold text-slate-100 mt-6 mb-3">$1</h3>');
-  processed = processed.replace(/^##\s+(.+)$/gm, '<h2 class="text-2xl font-bold text-slate-50 border-b border-slate-800 pb-2 mt-8 mb-4">$1</h2>');
-  processed = processed.replace(/^#\s+(.+)$/gm, '<h1 class="text-3xl font-extrabold text-white tracking-tight mt-8 mb-4">$1</h1>');
+  // 7. Headings with IDs for outline navigation
+  processed = processed.replace(/^######\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h6 id="${id}" class="text-sm font-semibold text-slate-300 mt-4 mb-2">${t}</h6>`;
+  });
+  processed = processed.replace(/^#####\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h5 id="${id}" class="text-base font-semibold text-slate-200 mt-4 mb-2">${t}</h5>`;
+  });
+  processed = processed.replace(/^####\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h4 id="${id}" class="text-lg font-semibold text-slate-100 mt-5 mb-2">${t}</h4>`;
+  });
+  processed = processed.replace(/^###\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h3 id="${id}" class="text-xl font-semibold text-slate-100 mt-6 mb-3">${t}</h3>`;
+  });
+  processed = processed.replace(/^##\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h2 id="${id}" class="text-2xl font-bold text-slate-50 border-b border-slate-800 pb-2 mt-8 mb-4">${t}</h2>`;
+  });
+  processed = processed.replace(/^#\s+(.+)$/gm, (_, t) => {
+    const id = t.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    return `<h1 id="${id}" class="text-3xl font-extrabold text-white tracking-tight mt-8 mb-4">${t}</h1>`;
+  });
 
   // 8. Basic inline formatting: bold, italic, inline code
   processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-100">$1</strong>');
@@ -91,6 +113,11 @@ export function renderMarkdownToHtml(markdown: string): string {
   processed = processed.replace(/^[-*]\s+\[ \]\s+(.+)$/gm, '<div class="flex items-center gap-2 my-1"><input type="checkbox" disabled class="rounded border-slate-700 text-blue-500 bg-slate-900" /><span class="text-slate-300 text-sm">$1</span></div>');
   processed = processed.replace(/^[-*]\s+\[x\]\s+(.+)$/gm, '<div class="flex items-center gap-2 my-1"><input type="checkbox" checked disabled class="rounded border-slate-700 text-blue-500 bg-slate-900" /><span class="text-slate-500 line-through text-sm">$1</span></div>');
   processed = processed.replace(/^[-*]\s+(.+)$/gm, '<li class="text-slate-300 text-sm my-0.5 ml-4 list-disc">$1</li>');
+
+  // 12. Restore code blocks
+  for (let i = 0; i < codeBlocks.length; i++) {
+    processed = processed.replace(`__LNE_CODE_BLOCK_${i}__`, () => codeBlocks[i]);
+  }
 
   return processed;
 }
