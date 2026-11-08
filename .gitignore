@@ -5,5 +5,10 @@ build/
 .lne/index.db
 .DS_Store
 *.log
+*.tsbuildinfo
 .env
 .env.local
+packages/*/src/**/*.js
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.map
+packages/*/dist/

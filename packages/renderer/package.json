@@ -2,8 +2,8 @@
   "name": "@lne/renderer",
   "version": "0.1.0",
   "description": "Technical visualization engine for ln(e) (KaTeX, Mermaid, code syntax)",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "scripts": {
     "build": "tsc -b"
   },

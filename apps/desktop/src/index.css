@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans;
+  }
+}
+
+/* Custom Minimalist Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* CodeMirror 6 Custom Styles */
+.cm-editor {
+  height: 100%;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13.5px;
+  background-color: transparent !important;
+}
+
+.cm-editor .cm-scroller {
+  line-height: 1.65;
+  padding: 16px 8px;
+}
+
+.cm-editor.cm-focused {
+  outline: none !important;
+}
+
+.cm-gutters {
+  background-color: transparent !important;
+  border-right: 1px solid rgba(30, 41, 59, 0.8) !important;
+  color: #64748b !important;
+  font-size: 12px;
+}
+
+/* KaTeX adjustments */
+.katex-display {
+  margin: 1.5em 0 !important;
+}
+
+.katex {
+  font-size: 1.1em !important;
+}
+
+/* Markdown preview prose styles */
+.markdown-preview {
+  user-select: text;
+}
+
+.markdown-preview p {
+  margin-top: 0.75em;
+  margin-bottom: 0.75em;
+  line-height: 1.7;
+}
+
+.markdown-preview ul, .markdown-preview ol {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}

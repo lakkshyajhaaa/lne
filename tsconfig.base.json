@@ -12,6 +12,16 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@lne/core": ["packages/core/src/index.ts"],
+      "@lne/fs-adapter": ["packages/fs-adapter/src/index.ts"],
+      "@lne/parser": ["packages/parser/src/index.ts"],
+      "@lne/renderer": ["packages/renderer/src/index.ts"],
+      "@lne/search": ["packages/search/src/index.ts"],
+      "@lne/graph": ["packages/graph/src/index.ts"],
+      "@lne/git-adapter": ["packages/git-adapter/src/index.ts"]
+    }
   }
 }

@@ -1,0 +1,342 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { FileNode, ParsedDocument, EditorViewMode, ThemeMode, SearchMatch, GraphNode, GraphEdge, BacklinkItem } from '@lne/core';
+import { MemoryFilesystemAdapter } from '@lne/fs-adapter';
+import { parseDocument } from '@lne/parser';
+import { SearchEngine } from '@lne/search';
+import { KnowledgeGraphEngine } from '@lne/graph';
+import { MockGitAdapter, GitRepoStatus } from '@lne/git-adapter';
+import { exportToHtml } from '@lne/renderer';
+import { SAMPLE_WORKSPACE_FILES } from '../sample-notes.js';
+
+interface WorkspaceContextType {
+  workspaceName: string;
+  fileTree: FileNode[];
+  activeFilePath: string | null;
+  activeDoc: ParsedDocument | null;
+  activeContent: string;
+  openTabs: string[];
+  isDirty: boolean;
+  viewMode: EditorViewMode;
+  theme: ThemeMode;
+  searchQuery: string;
+  searchResults: SearchMatch[];
+  graphData: { nodes: GraphNode[]; edges: GraphEdge[] };
+  backlinks: BacklinkItem[];
+  allTags: { tag: string; count: number }[];
+  gitStatus: GitRepoStatus | null;
+  isGitOpen: boolean;
+  isTerminalOpen: boolean;
+  activeSidebarTab: 'files' | 'search' | 'tags' | 'graph';
+
+  // Actions
+  openFile: (path: string) => Promise<void>;
+  closeTab: (path: string) => void;
+  updateContent: (content: string) => void;
+  saveCurrentFile: () => Promise<void>;
+  createFile: (parentDir: string, name: string) => Promise<void>;
+  createFolder: (parentDir: string, name: string) => Promise<void>;
+  renameFile: (oldPath: string, newPath: string) => Promise<void>;
+  deleteFile: (path: string) => Promise<void>;
+  setViewMode: (mode: EditorViewMode) => void;
+  setTheme: (theme: ThemeMode) => void;
+  setSearchQuery: (query: string) => void;
+  setActiveSidebarTab: (tab: 'files' | 'search' | 'tags' | 'graph') => void;
+  setIsGitOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  setIsTerminalOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
+  exportDocument: (format: 'html' | 'md') => void;
+  stageFile: (filePath: string) => Promise<void>;
+  unstageFile: (filePath: string) => Promise<void>;
+  commitChanges: (message: string) => Promise<void>;
+  refreshGitStatus: () => Promise<void>;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextType | null>(null);
+
+export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [fs] = useState(() => new MemoryFilesystemAdapter());
+  const [git] = useState(() => new MockGitAdapter());
+  const [searchEngine] = useState(() => new SearchEngine());
+  const [graphEngine] = useState(() => new KnowledgeGraphEngine());
+
+  const [workspaceName] = useState('ln(e) workspace');
+  const [fileTree, setFileTree] = useState<FileNode[]>([]);
+  const [activeFilePath, setActiveFilePath] = useState<string | null>('/Getting Started.md');
+  const [activeContent, setActiveContent] = useState<string>('');
+  const [openTabs, setOpenTabs] = useState<string[]>(['/Getting Started.md']);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<EditorViewMode>('split');
+  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [activeSidebarTab, setActiveSidebarTab] = useState<'files' | 'search' | 'tags' | 'graph'>('files');
+  const [isGitOpen, setIsGitOpen] = useState(false);
+  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [gitStatus, setGitStatus] = useState<GitRepoStatus | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [allParsedDocs, setAllParsedDocs] = useState<Map<string, ParsedDocument>>(new Map());
+
+  // Initialize workspace files
+  useEffect(() => {
+    async function init() {
+      for (const [path, content] of Object.entries(SAMPLE_WORKSPACE_FILES)) {
+        await fs.writeFile(path, content);
+      }
+      const tree = await fs.buildFileTree('/');
+      setFileTree(tree);
+
+      // Load initial file
+      const initialContent = await fs.readFile('/Getting Started.md');
+      setActiveContent(initialContent);
+
+      await refreshAllIndexes();
+      await refreshGitStatus();
+    }
+    init();
+  }, [fs]);
+
+  const refreshAllIndexes = useCallback(async () => {
+    const docs = new Map<string, ParsedDocument>();
+    searchEngine.clear();
+
+    async function scan(node: FileNode) {
+      if (node.isDirectory && node.children) {
+        for (const child of node.children) {
+          await scan(child);
+        }
+      } else if (!node.isDirectory && (node.path.endsWith('.md') || node.path.endsWith('.markdown'))) {
+        try {
+          const raw = await fs.readFile(node.path);
+          const parsed = parseDocument(node.path, raw);
+          docs.set(node.path, parsed);
+          searchEngine.indexDocument(parsed);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    const currentTree = await fs.buildFileTree('/');
+    setFileTree(currentTree);
+    for (const item of currentTree) {
+      await scan(item);
+    }
+
+    setAllParsedDocs(docs);
+    graphEngine.updateDocuments(Array.from(docs.values()));
+  }, [fs, searchEngine, graphEngine]);
+
+  const refreshGitStatus = useCallback(async () => {
+    const status = await git.getStatus('/');
+    setGitStatus(status);
+  }, [git]);
+
+  // Active parsed document
+  const activeDoc = useMemo(() => {
+    if (!activeFilePath) return null;
+    return parseDocument(activeFilePath, activeContent);
+  }, [activeFilePath, activeContent]);
+
+  // Backlinks for active document
+  const backlinks = useMemo(() => {
+    if (!activeFilePath) return [];
+    return graphEngine.getBacklinks(activeFilePath);
+  }, [activeFilePath, graphEngine, allParsedDocs]);
+
+  // Knowledge Graph data
+  const graphData = useMemo(() => {
+    return graphEngine.buildGraph();
+  }, [graphEngine, allParsedDocs]);
+
+  // Search results
+  const searchResults = useMemo(() => {
+    return searchEngine.search(searchQuery);
+  }, [searchEngine, searchQuery, allParsedDocs]);
+
+  // All tags with counts
+  const allTags = useMemo(() => {
+    const tagCounts = new Map<string, number>();
+    for (const doc of allParsedDocs.values()) {
+      for (const tag of doc.tags) {
+        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      }
+    }
+    return Array.from(tagCounts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [allParsedDocs]);
+
+  const openFile = useCallback(async (path: string) => {
+    // If dirty, auto-save current
+    if (isDirty && activeFilePath) {
+      await fs.writeFile(activeFilePath, activeContent);
+      setIsDirty(false);
+    }
+
+    try {
+      const content = await fs.readFile(path);
+      setActiveFilePath(path);
+      setActiveContent(content);
+      setIsDirty(false);
+
+      if (!openTabs.includes(path)) {
+        setOpenTabs((prev) => [...prev, path]);
+      }
+    } catch (err) {
+      console.error('Failed to open file:', err);
+    }
+  }, [fs, isDirty, activeFilePath, activeContent, openTabs]);
+
+  const closeTab = useCallback((path: string) => {
+    const remaining = openTabs.filter((t) => t !== path);
+    setOpenTabs(remaining);
+    if (activeFilePath === path) {
+      if (remaining.length > 0) {
+        openFile(remaining[remaining.length - 1]);
+      } else {
+        setActiveFilePath(null);
+        setActiveContent('');
+      }
+    }
+  }, [openTabs, activeFilePath, openFile]);
+
+  const updateContent = useCallback((newContent: string) => {
+    setActiveContent(newContent);
+    setIsDirty(true);
+  }, []);
+
+  const saveCurrentFile = useCallback(async () => {
+    if (!activeFilePath) return;
+    await fs.writeFile(activeFilePath, activeContent);
+    setIsDirty(false);
+    await refreshAllIndexes();
+    await refreshGitStatus();
+  }, [activeFilePath, activeContent, fs, refreshAllIndexes, refreshGitStatus]);
+
+  const createFile = useCallback(async (parentDir: string, name: string) => {
+    const fullPath = parentDir === '/' ? `/${name}` : `${parentDir}/${name}`;
+    const initialNote = `---
+title: ${name.replace(/\.(md|markdown)$/i, '')}
+tags: []
+created: ${new Date().toISOString()}
+---
+
+# ${name.replace(/\.(md|markdown)$/i, '')}
+
+Start typing your technical notes here...
+`;
+    await fs.writeFile(fullPath, initialNote);
+    await refreshAllIndexes();
+    await openFile(fullPath);
+  }, [fs, refreshAllIndexes, openFile]);
+
+  const createFolder = useCallback(async (parentDir: string, name: string) => {
+    const fullPath = parentDir === '/' ? `/${name}` : `${parentDir}/${name}`;
+    await fs.mkdir(fullPath);
+    await refreshAllIndexes();
+  }, [fs, refreshAllIndexes]);
+
+  const renameFile = useCallback(async (oldPath: string, newPath: string) => {
+    await fs.rename(oldPath, newPath);
+    if (activeFilePath === oldPath) {
+      setActiveFilePath(newPath);
+    }
+    setOpenTabs((prev) => prev.map((t) => (t === oldPath ? newPath : t)));
+    await refreshAllIndexes();
+  }, [fs, activeFilePath, refreshAllIndexes]);
+
+  const deleteFile = useCallback(async (path: string) => {
+    await fs.delete(path);
+    closeTab(path);
+    await refreshAllIndexes();
+  }, [fs, closeTab, refreshAllIndexes]);
+
+  const exportDocument = useCallback((format: 'html' | 'md') => {
+    if (!activeDoc) return;
+
+    if (format === 'html') {
+      const html = exportToHtml(activeDoc.title, activeDoc.rawContent);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeDoc.title}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      const blob = new Blob([activeContent], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeDoc.title}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }, [activeDoc, activeContent]);
+
+  const stageFile = useCallback(async (filePath: string) => {
+    await git.stageFile('/', filePath);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const unstageFile = useCallback(async (filePath: string) => {
+    await git.unstageFile('/', filePath);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const commitChanges = useCallback(async (message: string) => {
+    await git.commit('/', message);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  return (
+    <WorkspaceContext.Provider
+      value={{
+        workspaceName,
+        fileTree,
+        activeFilePath,
+        activeDoc,
+        activeContent,
+        openTabs,
+        isDirty,
+        viewMode,
+        theme,
+        searchQuery,
+        searchResults,
+        graphData,
+        backlinks,
+        allTags,
+        gitStatus,
+        isGitOpen,
+        isTerminalOpen,
+        activeSidebarTab,
+        openFile,
+        closeTab,
+        updateContent,
+        saveCurrentFile,
+        createFile,
+        createFolder,
+        renameFile,
+        deleteFile,
+        setViewMode,
+        setTheme,
+        setSearchQuery,
+        setActiveSidebarTab,
+        setIsGitOpen,
+        setIsTerminalOpen,
+        exportDocument,
+        stageFile,
+        unstageFile,
+        commitChanges,
+        refreshGitStatus,
+      }}
+    >
+      {children}
+    </WorkspaceContext.Provider>
+  );
+};
+
+export const useWorkspace = () => {
+  const context = useContext(WorkspaceContext);
+  if (!context) {
+    throw new Error('useWorkspace must be used within a WorkspaceProvider');
+  }
+  return context;
+};
