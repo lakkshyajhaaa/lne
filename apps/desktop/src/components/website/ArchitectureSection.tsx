@@ -4,108 +4,124 @@ import { Database, ShieldCheck, GitBranch, Cpu, Terminal, FileCode2 } from 'luci
 export const ArchitectureSection: React.FC = () => {
   const architecturalComponents = [
     {
-      id: '01',
-      icon: <FileCode2 className="w-5 h-5 text-lne-accent" />,
-      title: 'Filesystem as Single Source of Truth',
-      specification: 'RFC 7763 / CommonMark',
+      id: 'SYS-01',
+      standard: 'RFC 7763 / COMMONMARK',
+      title: 'Filesystem Single Source of Truth',
+      icon: <FileCode2 className="w-4 h-4 text-lne-accent" />,
       description:
-        'Documents are ordinary .md and .markdown files on disk. Edit them in ln(e), VS Code, vim, or obsidian without conversion or proprietary binary lock-in.',
+        'Documents are ordinary .md files on your local drive. Open, edit, and grep them in ln(e), vim, VS Code, or Obsidian without conversion schemas or vendor lock-in.',
+      guarantee: 'ZERO PROPRIETARY ENCODING',
     },
     {
-      id: '02',
-      icon: <Database className="w-5 h-5 text-lne-accent" />,
-      title: 'SQLite FTS5 BM25 Search Engine',
-      specification: 'Okapi BM25 Ranking Engine',
+      id: 'SYS-02',
+      standard: 'OKAPI BM25 / FTS5 ENGINE',
+      title: 'Full-Text Search Engine',
+      icon: <Database className="w-4 h-4 text-lne-accent" />,
       description:
-        'Full-text search with term frequency-inverse document frequency weighting, prefix wildcards (concurr*), exact phrase quoting ("..."), and rebuildable .lne/index.json cache.',
+        'SQLite-backed BM25 scoring with term-frequency inverse document weighting, prefix matching (concurr*), exact phrase quoting, and instant cache rebuildability.',
+      guarantee: 'DISPOSABLE INDEX CACHE',
     },
     {
-      id: '03',
-      icon: <Cpu className="w-5 h-5 text-lne-accent" />,
-      title: 'Unified Markdown AST Parser',
-      specification: 'CodeMirror 6 + Remark AST',
+      id: 'SYS-03',
+      standard: 'REMARK AST + CODEMIRROR 6',
+      title: 'Unified Lexical AST Pipeline',
+      icon: <Cpu className="w-4 h-4 text-lne-accent" />,
       description:
-        'High-performance lexical tokenization protecting fenced code blocks from LaTeX and wikilink collision, parsing YAML frontmatter and hierarchical tag trees.',
+        'Incremental parser protecting code fences from formula collision, extracting YAML metadata, resolving wikilink graphs, and building real-time document outlines.',
+      guarantee: 'O(N) STREAMING TOKENIZER',
     },
     {
-      id: '04',
-      icon: <GitBranch className="w-5 h-5 text-lne-accent" />,
+      id: 'SYS-04',
+      standard: 'UNIFIED DIFF / GIT PLUMBING',
       title: 'Native Git Staging & Diffing',
-      specification: 'Unified Diff Spec / Git Plumbing',
+      icon: <GitBranch className="w-4 h-4 text-lne-accent" />,
       description:
-        'Line-by-line visual diffs, ahead/behind sync counters, branch checkout, atomic commit history, and remote synchronization.',
+        'Inspect split line-by-line diffs, stage files individually, manage branches, and commit directly to GitHub, GitLab, or local bare remotes.',
+      guarantee: 'STANDARD GIT REPOSITORIES',
     },
     {
-      id: '05',
-      icon: <ShieldCheck className="w-5 h-5 text-lne-accent" />,
-      title: 'Sandboxed Plugin Host',
-      specification: 'Capability-Based Security',
+      id: 'SYS-05',
+      standard: 'CAPABILITY-BASED ISOLATION',
+      title: 'Sandboxed Plugin Architecture',
+      icon: <ShieldCheck className="w-4 h-4 text-lne-accent" />,
       description:
-        'Community extensions declare strict permission scopes (fs:read, fs:write, ui-statusbar, custom-renderer) enforced at runtime boundaries.',
+        'Community extensions declare strict permission boundaries (fs:read, fs:write, ui:statusbar, custom-renderer) enforced at runtime boundaries.',
+      guarantee: 'STRICT PERMISSION POLICIES',
     },
     {
-      id: '06',
-      icon: <Terminal className="w-5 h-5 text-lne-accent" />,
-      title: 'Multi-Session Terminal & CLI',
-      specification: 'POSIX / Windows PowerShell',
+      id: 'SYS-06',
+      standard: 'POSIX PTY & WIN32 CONPTY',
+      title: 'Integrated Shell & CLI Automation',
+      icon: <Terminal className="w-4 h-4 text-lne-accent" />,
       description:
-        'Interactive shell sessions with working directory awareness, command history, and standalone lne CLI (lne init, lne new, lne search, lne export).',
+        'Interactive shell sessions with directory awareness alongside the standalone lne CLI (lne init, lne new, lne search, lne export) for headless scripting.',
+      guarantee: 'HEADLESS CLI AUTOMATION',
     },
   ];
 
   return (
     <section id="architecture" className="py-24 sm:py-32 border-b border-lne-border bg-lne-paper px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between border-b border-lne-border pb-4 mb-16 gap-2">
+        {/* Monograph Folio Header */}
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between border-b border-lne-border pb-3 mb-16 gap-2 font-mono text-xs">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs text-lne-accent font-semibold tracking-widest uppercase">04 / ARCHITECTURE</span>
+            <span className="text-lne-accent font-semibold tracking-wider">[SECTION § 05]</span>
             <span className="text-lne-border-strong">•</span>
-            <span className="font-mono text-xs text-lne-text-muted">SYSTEM SPECIFICATIONS</span>
+            <span className="text-lne-text uppercase">Subsystems & Architecture</span>
           </div>
-          <span className="font-mono text-[11px] text-lne-text-muted">
-            CLEAN BOUNDARIES • DISPOSABLE INDEXES
-          </span>
+          <div className="text-lne-text-muted text-[11px] tracking-widest uppercase">
+            STRICT BOUNDARIES • DISPOSABLE INDICES
+          </div>
         </div>
 
-        {/* Section Title */}
-        <div className="max-w-3xl mb-16">
-          <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-lne-text leading-[1.08] tracking-tight mb-4">
-            Powerful underneath. <br />
-            <span className="italic text-lne-accent">Engineered for endurance.</span>
-          </h2>
-          <p className="text-base sm:text-lg text-lne-text-secondary font-light leading-relaxed">
-            Designed around modular subsystems with strict boundaries. Every index, graph, and cache is fully disposable;
-            your local Markdown files remain sovereign forever.
-          </p>
+        {/* Section Headline */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16 items-baseline">
+          <div className="lg:col-span-8">
+            <h2 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal text-lne-text leading-[0.98] tracking-tight">
+              Powerful underneath. <br />
+              <span className="italic text-lne-accent">Engineered for endurance.</span>
+            </h2>
+          </div>
+          <div className="lg:col-span-4">
+            <p className="text-sm sm:text-base text-lne-text-secondary font-light leading-relaxed">
+              Designed around modular subsystems with unambiguous boundaries. Every search index, graph edge, and cache
+              is disposable; your local Markdown files remain sovereign forever.
+            </p>
+          </div>
         </div>
 
-        {/* Technical Subsystems Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Direction A: Swiss Blueprint Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-lne-border bg-lne-surface">
           {architecturalComponents.map((item) => (
             <div
               key={item.id}
-              className="p-6 rounded-lg bg-lne-surface border border-lne-border hover:border-lne-accent transition-all duration-200 flex flex-col justify-between group shadow-sm"
+              className="p-8 border-b border-r border-lne-border flex flex-col justify-between group hover:bg-lne-paper/60 transition-colors"
             >
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-2 rounded bg-lne-paper border border-lne-border">{item.icon}</div>
-                  <span className="font-mono text-xs text-lne-text-muted">{item.id}</span>
+                {/* Folio Metadata */}
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-lne-border font-mono text-[10px]">
+                  <div className="flex items-center gap-2">
+                    {item.icon}
+                    <span className="text-lne-accent font-semibold tracking-wider">{item.id}</span>
+                  </div>
+                  <span className="text-lne-text-muted">{item.standard}</span>
                 </div>
-                <h3 className="font-serif text-xl text-lne-text font-normal mb-1.5 group-hover:text-lne-accent transition-colors">
+
+                {/* Subsystem Name in Instrument Serif */}
+                <h3 className="font-serif text-2xl text-lne-text font-normal mb-3 group-hover:text-lne-accent transition-colors">
                   {item.title}
                 </h3>
-                <div className="font-mono text-[10px] text-lne-accent uppercase tracking-wider mb-3">
-                  {item.specification}
-                </div>
-                <p className="font-sans text-xs sm:text-sm text-lne-text-secondary leading-relaxed">
+
+                {/* Description */}
+                <p className="font-sans text-xs sm:text-sm text-lne-text-secondary leading-relaxed font-light">
                   {item.description}
                 </p>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-lne-border/60 flex items-center justify-between font-mono text-[10px] text-lne-text-muted">
-                <span>VERIFIED SUBSYSTEM</span>
-                <span className="text-emerald-500 font-semibold">PASS</span>
+              {/* Bottom Architectural Guarantee Stamp */}
+              <div className="mt-8 pt-3 border-t border-lne-border/60 flex items-center justify-between font-mono text-[10px] text-lne-text-muted">
+                <span>{item.guarantee}</span>
+                <span className="text-lne-accent font-semibold">VERIFIED</span>
               </div>
             </div>
           ))}

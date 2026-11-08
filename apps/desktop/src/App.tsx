@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Plus, Sparkles, Network, Command } from 'lucide-react';
 import { useWorkspace } from './context/WorkspaceContext.js';
 import { Header } from './components/Header.js';
 import { Sidebar } from './components/Sidebar.js';
@@ -14,13 +15,16 @@ import { ConflictModal } from './components/ConflictModal.js';
 import { BackupModal } from './components/BackupModal.js';
 import { PluginsModal } from './components/PluginsModal.js';
 import { WebsiteView } from './components/website/WebsiteView.js';
+import { Wordmark } from './components/brand/Wordmark.js';
 
 export const AppContent: React.FC = () => {
   const {
     theme,
     setTheme,
     viewMode,
+    setViewMode,
     activeFilePath,
+    createFile,
     pendingRefactor,
     confirmPendingRefactor,
     skipPendingRefactor,
@@ -107,7 +111,7 @@ export const AppContent: React.FC = () => {
         {mobileSidebarOpen && (
           <div className="md:hidden fixed inset-0 z-40 flex">
             <div
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-brand-ink/50 backdrop-blur-sm"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <div className="relative z-50 h-full">
@@ -127,13 +131,64 @@ export const AppContent: React.FC = () => {
             {viewMode === 'graph' ? (
               <GraphView />
             ) : !activeFilePath ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-lne-text-muted text-sm select-none p-6 text-center">
-                <div className="font-serif italic text-4xl font-normal text-lne-accent mb-3">
-                  ln(e)
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-brand-butter-soft/30 dark:bg-lne-surface overflow-y-auto">
+                <div className="max-w-md flex flex-col items-center">
+                  <div className="p-3 rounded-2xl bg-brand-butter dark:bg-lne-elevated mb-5 shadow-tactile-sm">
+                    <Wordmark size="xl" showAnnotation />
+                  </div>
+
+                  <h2 className="font-serif text-3xl font-normal text-lne-text mb-2">
+                    A space for ideas to take shape.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-lne-text-secondary leading-relaxed mb-8 font-light">
+                    Select a note from the left explorer, or create a new formulation below to begin drafting.
+                  </p>
+
+                  {/* Tactile Quick Action Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-8">
+                    <button
+                      onClick={() => createFile('/', 'Untitled Note.md')}
+                      className="p-4 rounded-xl bg-lne-surface border border-lne-border hover:border-lne-accent text-left transition-all shadow-tactile-sm group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-brand-coral mb-1">
+                        <Plus className="w-4 h-4 text-brand-coral" />
+                        <span>Blank Formulation</span>
+                      </div>
+                      <p className="text-[11px] text-lne-text-secondary">
+                        Start writing immediately in plain CommonMark.
+                      </p>
+                    </button>
+
+                    <button
+                      onClick={() => setIsTemplatesModalOpen(true)}
+                      className="p-4 rounded-xl bg-lne-surface border border-lne-border hover:border-lne-accent text-left transition-all shadow-tactile-sm group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-brand-coral mb-1">
+                        <Sparkles className="w-4 h-4 text-brand-lemon" />
+                        <span>Use a Template</span>
+                      </div>
+                      <p className="text-[11px] text-lne-text-secondary">
+                        Choose Tech Spec, CS Lecture, or Dev Log.
+                      </p>
+                    </button>
+                  </div>
+
+                  {/* Knowledge Graph Hint */}
+                  <div className="flex items-center gap-3 text-xs text-lne-text-muted font-mono">
+                    <button
+                      onClick={() => setViewMode('graph')}
+                      className="flex items-center gap-1.5 hover:text-brand-coral transition-colors"
+                    >
+                      <Network className="w-3.5 h-3.5" />
+                      <span>Explore Knowledge Graph</span>
+                    </button>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Command className="w-3 h-3" />
+                      <span>Ctrl+S to save</span>
+                    </span>
+                  </div>
                 </div>
-                <p className="max-w-sm text-xs leading-relaxed">
-                  No document selected. Choose a note from the explorer or click + to start formulating ideas.
-                </p>
               </div>
             ) : (
               <>

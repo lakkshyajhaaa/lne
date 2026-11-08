@@ -31,31 +31,31 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-colors duration-200">
-      <div className="w-full max-w-xl bg-lne-surface border border-lne-border rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 bg-brand-ink/60 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4 transition-colors duration-200">
+      <div className="w-full max-w-xl bg-lne-surface border border-lne-border rounded-2xl shadow-tactile-lg flex flex-col overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-lne-border bg-lne-paper/80">
-          <div className="flex items-center gap-2 text-lne-text font-semibold text-sm">
-            <Sparkles className="w-4 h-4 text-lne-accent" />
-            <span className="font-serif text-base">New Document from Template</span>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
+          <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
+            <Sparkles className="w-4 h-4 text-brand-coral" />
+            <span className="font-serif text-lg font-normal">New Document from Template</span>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded">
+          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Content */}
-        <div className="p-5 flex flex-col gap-4 bg-lne-surface">
+        <div className="p-6 flex flex-col gap-4 bg-lne-surface">
           {/* Note Title Input */}
           <div>
-            <label className="block text-lne-text-muted text-[11px] uppercase font-mono tracking-wider mb-1.5 font-semibold">
+            <label className="block text-lne-text-muted text-[11px] uppercase font-mono tracking-wider mb-2 font-semibold">
               Document Title
             </label>
             <input
               type="text"
               value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
-              className="w-full bg-lne-paper border border-lne-border focus:border-lne-accent rounded-lg px-3 py-2 text-sm text-lne-text outline-none font-sans"
+              className="w-full bg-lne-paper border border-lne-border focus:border-lne-accent rounded-xl px-3.5 py-2.5 text-sm text-lne-text outline-none font-sans shadow-tactile-sm transition-colors"
               placeholder="e.g. Distributed Consensus Architecture"
             />
           </div>
@@ -63,24 +63,24 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
           {/* Template Choice Grid */}
           <div>
             <label className="block text-lne-text-muted text-[11px] uppercase font-mono tracking-wider mb-2 font-semibold">
-              Select Architecture Template
+              Select Architectural Template
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {BUILTIN_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.id}
                   onClick={() => handleSelect(tpl)}
-                  className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                     selectedTemplate.id === tpl.id
-                      ? 'bg-lne-paper border-lne-accent shadow-sm'
-                      : 'bg-lne-paper/40 border-lne-border hover:border-lne-border-strong'
+                      ? 'bg-brand-coral-soft/40 dark:bg-brand-coral-soft/20 border-lne-accent shadow-tactile-sm'
+                      : 'bg-lne-paper/60 border-lne-border hover:border-lne-border-strong hover:bg-lne-paper'
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-1">
-                    <FileCode className={`w-3.5 h-3.5 ${selectedTemplate.id === tpl.id ? 'text-lne-accent' : 'text-lne-text-muted'}`} />
-                    <span className="font-serif text-sm font-medium text-lne-text">{tpl.name}</span>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <FileCode className={`w-4 h-4 ${selectedTemplate.id === tpl.id ? 'text-brand-coral' : 'text-lne-text-muted'}`} />
+                    <span className="font-serif text-base font-normal text-lne-text">{tpl.name}</span>
                   </div>
-                  <p className="text-lne-text-secondary text-[11px] leading-relaxed line-clamp-2">
+                  <p className="text-lne-text-secondary text-xs leading-relaxed line-clamp-2">
                     {tpl.description}
                   </p>
                 </div>
@@ -90,16 +90,16 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-lne-border bg-lne-paper/80">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-lne-text-secondary hover:text-lne-text font-mono"
+            className="px-3.5 py-2 text-lne-text-secondary hover:text-lne-text rounded-lg transition-colors text-xs"
           >
             Cancel
           </button>
           <button
             onClick={handleCreate}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-lne-accent hover:bg-lne-accent-hover text-white rounded font-medium shadow-sm transition-colors font-mono"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white text-xs font-medium shadow-tactile-sm transition-all"
           >
             <span>Create Document</span>
             <ArrowRight className="w-3.5 h-3.5" />

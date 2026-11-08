@@ -3,42 +3,46 @@
 @tailwind utilities;
 
 :root {
-  /* Light Theme — Warm Intellectual Paper */
-  --bg-paper: #F5F4EF;
-  --surface: #FFFFFF;
-  --surface-elevated: #ECEAE2;
-  --text-primary: #20201E;
-  --text-secondary: #74736E;
-  --text-muted: #9A9992;
-  --border-primary: #E5E3DC;
-  --border-strong: #CECCC4;
-  --accent: #B64E37;
-  --accent-hover: #963D2B;
-  --focus-ring: rgba(182, 78, 55, 0.35);
-  --selection: rgba(182, 78, 55, 0.15);
+  /* Playful Intellectualism — Light Theme */
+  --bg-canvas: #F5EBCB;          /* Studio Butter */
+  --bg-paper: #F8F6EF;           /* Workspace Paper */
+  --surface: #FFFFFF;            /* Pure Surface */
+  --surface-elevated: #F3EEDA;   /* Butter-tinted Elevated */
+  --text-primary: #171715;       /* Ink */
+  --text-secondary: #585750;     /* Soft Charcoal */
+  --text-muted: #8A887F;         /* Muted Warm */
+  --border-primary: #E6DFCE;     /* Tactile Hairline */
+  --border-strong: #D3CAB5;      /* Outline / Focus */
+  --accent: #F07858;             /* Coral Primary Accent */
+  --accent-hover: #DF6442;
+  --accent-soft: #FDEEEA;
+  --focus-ring: rgba(240, 120, 88, 0.35);
+  --selection: rgba(240, 120, 88, 0.18);
 }
 
 .dark {
-  /* Dark Theme — Deep Intellectual Obsidian */
-  --bg-paper: #171816;
-  --surface: #20211F;
-  --surface-elevated: #282A27;
-  --text-primary: #F1F0EA;
-  --text-secondary: #B0AFA6;
-  --text-muted: #85857D;
-  --border-primary: #353732;
-  --border-strong: #4A4C45;
-  --accent: #D77B62;
-  --accent-hover: #B64E37;
-  --focus-ring: rgba(215, 123, 98, 0.4);
-  --selection: rgba(215, 123, 98, 0.25);
+  /* Playful Intellectualism — Dark Theme */
+  --bg-canvas: #131311;
+  --bg-paper: #171715;           /* Deep Warm Ink */
+  --surface: #20201D;            /* Warm Charcoal Surface */
+  --surface-elevated: #2A2A26;   /* Warm Elevated */
+  --text-primary: #F8F6EF;       /* Cream Paper */
+  --text-secondary: #C2BFB4;     /* Sand Secondary */
+  --text-muted: #7A786E;         /* Warm Grey Muted */
+  --border-primary: #34332D;     /* Dark Hairline */
+  --border-strong: #48463F;      /* Dark Accent Border */
+  --accent: #F07858;             /* Coral */
+  --accent-hover: #F28E73;
+  --accent-soft: rgba(240, 120, 88, 0.16);
+  --focus-ring: rgba(240, 120, 88, 0.45);
+  --selection: rgba(240, 120, 88, 0.28);
 }
 
 @layer base {
   body {
     background-color: var(--bg-paper);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Instrument Sans', Inter, system-ui, -apple-system, sans-serif;
   }
 
   ::selection {
@@ -47,10 +51,10 @@
   }
 }
 
-/* Custom Minimalist Scrollbar */
+/* Tactile Soft Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -59,14 +63,14 @@
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 2px;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
 
-/* CodeMirror 6 Custom Styling with Brand Tokens */
+/* CodeMirror 6 Custom Styling with Playful Intellectualism */
 .cm-editor {
   height: 100%;
   font-family: 'JetBrains Mono', monospace;
@@ -76,8 +80,8 @@
 }
 
 .cm-editor .cm-scroller {
-  line-height: 1.68;
-  padding: 16px 12px;
+  line-height: 1.7;
+  padding: 16px 14px;
 }
 
 .cm-editor.cm-focused {
@@ -89,61 +93,197 @@
   border-right: 1px solid var(--border-primary) !important;
   color: var(--text-muted) !important;
   font-size: 11.5px;
+  padding-right: 6px;
 }
 
 .cm-activeLineGutter {
   background-color: var(--surface-elevated) !important;
   color: var(--accent) !important;
+  font-weight: 600;
+  border-radius: 4px;
 }
 
 .cm-activeLine {
-  background-color: rgba(182, 78, 55, 0.04) !important;
+  background-color: rgba(240, 120, 88, 0.04) !important;
 }
 
-.dark .cm-activeLine {
-  background-color: rgba(215, 123, 98, 0.05) !important;
+.cm-cursor {
+  border-left-color: var(--accent) !important;
+  border-left-width: 2px !important;
 }
 
-/* KaTeX adjustments */
+.cm-selectionBackground, ::selection {
+  background-color: var(--selection) !important;
+}
+
+/* KaTeX Equations in Document */
 .katex-display {
-  margin: 1.25em 0 !important;
-  padding: 0.5em 0;
+  margin: 1.25rem 0 !important;
+  padding: 0.85rem 1.25rem !important;
+  background-color: var(--surface);
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
   overflow-x: auto;
-  overflow-y: hidden;
+  box-shadow: 0 1px 3px rgba(23, 23, 21, 0.03);
 }
 
 .katex {
-  font-size: 1.08em !important;
+  font-size: 1.05em !important;
 }
 
-/* Markdown preview prose styles */
-.markdown-preview {
-  user-select: text;
-  color: var(--text-primary);
-}
-
-.markdown-preview p {
-  margin-top: 0.85em;
-  margin-bottom: 0.85em;
-  line-height: 1.75;
-}
-
+/* Markdown Rendered Document Preview */
 .markdown-preview h1,
 .markdown-preview h2,
 .markdown-preview h3,
 .markdown-preview h4 {
   font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
   letter-spacing: -0.015em;
-  font-weight: 500;
   color: var(--text-primary);
 }
 
-.markdown-preview ul, .markdown-preview ol {
-  margin-top: 0.6em;
-  margin-bottom: 0.6em;
+.markdown-preview h1 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+  margin-top: 1.5rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-primary);
 }
 
-/* Fine hairline utility */
-.fine-border {
-  border-color: var(--border-primary);
+.markdown-preview h2 {
+  font-size: 1.65rem;
+  line-height: 1.2;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.markdown-preview h3 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-preview p {
+  margin-top: 0.65rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.7;
+}
+
+.markdown-preview blockquote {
+  border-left: 3px solid var(--accent);
+  background-color: var(--accent-soft);
+  padding: 0.75rem 1.15rem;
+  border-radius: 0 8px 8px 0;
+  margin: 1rem 0;
+  font-style: normal;
+  color: var(--text-secondary);
+}
+
+.markdown-preview pre {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  padding: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.markdown-preview code:not(pre code) {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88em;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-primary);
+  color: var(--accent);
+}
+
+.markdown-preview table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.markdown-preview th {
+  background-color: var(--surface-elevated);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.markdown-preview td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border-primary);
+  font-size: 13px;
+}
+
+.markdown-preview tr:last-child td {
+  border-bottom: none;
+}
+
+/* Wikilinks & Tags in Preview */
+.markdown-preview a.wikilink {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  background-color: var(--accent-soft);
+  transition: all 0.15s ease;
+}
+
+.markdown-preview a.wikilink:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.markdown-preview span.lne-tag {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  background-color: #EEF6E6;
+  color: #4A7A25;
+  border: 1px solid #D6E8C5;
+  cursor: pointer;
+  margin: 0 0.2rem;
+  transition: all 0.15s ease;
+}
+
+.dark .markdown-preview span.lne-tag {
+  background-color: rgba(168, 206, 131, 0.15);
+  color: #A8CE83;
+  border-color: rgba(168, 206, 131, 0.3);
+}
+
+.markdown-preview span.lne-tag:hover {
+  transform: translateY(-1px);
+}
+
+/* Mermaid Diagram Containers */
+.mermaid-diagram-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(23, 23, 21, 0.03);
 }

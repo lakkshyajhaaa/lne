@@ -18,11 +18,11 @@ export const InspectorPane: React.FC = () => {
 
   if (isCollapsed) {
     return (
-      <div className="w-9 border-l border-lne-border bg-lne-surface flex flex-col items-center py-3 select-none transition-colors duration-200">
+      <div className="w-10 border-l border-lne-border bg-lne-surface/80 flex flex-col items-center py-3 select-none transition-colors duration-200">
         <button
           onClick={() => setIsCollapsed(false)}
-          className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded"
-          title="Expand Right Panel"
+          className="p-2 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors"
+          title="Expand Context Panel"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -31,44 +31,44 @@ export const InspectorPane: React.FC = () => {
   }
 
   return (
-    <aside className="w-64 border-l border-lne-border bg-lne-surface flex flex-col shrink-0 select-none text-xs transition-colors duration-200">
-      {/* Top Header & Tabs */}
-      <div className="flex items-center justify-between border-b border-lne-border bg-lne-paper/60 px-2 py-1.5 text-lne-text-secondary">
-        <div className="flex items-center gap-1">
+    <aside className="w-64 border-l border-lne-border bg-lne-surface/80 backdrop-blur-sm flex flex-col shrink-0 select-none text-xs transition-colors duration-200">
+      {/* Top Header & Tabs: Tactile Pill Switcher */}
+      <div className="p-2 border-b border-lne-border bg-lne-paper/50 flex items-center justify-between gap-1">
+        <div className="flex items-center bg-lne-paper p-1 rounded-xl border border-lne-border/80 shadow-inner flex-1 gap-1">
           <button
             onClick={() => setActiveTab('outline')}
-            className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg transition-all ${
               activeTab === 'outline'
-                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
-                : 'hover:text-lne-text hover:bg-lne-elevated'
+                ? 'bg-lne-surface text-lne-accent font-medium shadow-tactile-sm border border-lne-border/60'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
             }`}
-            title="Outline"
+            title="Document Outline"
           >
             <List className="w-3.5 h-3.5" />
-            <span>Outline</span>
+            <span className="font-sans text-[11px]">Outline</span>
           </button>
 
           <button
             onClick={() => setActiveTab('backlinks')}
-            className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg transition-all ${
               activeTab === 'backlinks'
-                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
-                : 'hover:text-lne-text hover:bg-lne-elevated'
+                ? 'bg-lne-surface text-lne-accent font-medium shadow-tactile-sm border border-lne-border/60'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
             }`}
-            title="Backlinks"
+            title="Incoming Backlinks"
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>Links ({backlinks.length})</span>
+            <span className="font-sans text-[11px]">Links ({backlinks.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('properties')}
-            className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
+            className={`p-1.5 rounded-lg transition-all ${
               activeTab === 'properties'
-                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
-                : 'hover:text-lne-text hover:bg-lne-elevated'
+                ? 'bg-lne-surface text-lne-accent font-medium shadow-tactile-sm border border-lne-border/60'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
             }`}
-            title="Properties"
+            title="Document Properties"
           >
             <Sliders className="w-3.5 h-3.5" />
           </button>
@@ -76,7 +76,7 @@ export const InspectorPane: React.FC = () => {
 
         <button
           onClick={() => setIsCollapsed(true)}
-          className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded"
+          className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors ml-1"
           title="Collapse Panel"
         >
           <ChevronRight className="w-3.5 h-3.5" />
@@ -84,12 +84,13 @@ export const InspectorPane: React.FC = () => {
       </div>
 
       {/* Panel Content */}
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto p-3.5">
         {/* OUTLINE TAB */}
         {activeTab === 'outline' && (
           <div>
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono">
-              Headings ({activeDoc?.headings.length || 0})
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
+              <span>HEADINGS</span>
+              <span className="text-lne-accent">{activeDoc?.headings.length || 0}</span>
             </div>
             {activeDoc?.headings && activeDoc.headings.length > 0 ? (
               <div className="flex flex-col gap-1">
@@ -102,15 +103,15 @@ export const InspectorPane: React.FC = () => {
                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }
                     }}
-                    style={{ paddingLeft: `${(h.level - 1) * 12 + 4}px` }}
-                    className="py-1 px-2 rounded hover:bg-lne-elevated text-lne-text hover:text-lne-accent cursor-pointer truncate transition-colors"
+                    style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
+                    className="py-1.5 px-2 rounded-lg hover:bg-lne-elevated text-lne-text hover:text-lne-accent cursor-pointer truncate transition-all text-xs"
                   >
                     {h.text}
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-lne-text-muted italic py-2">No headings in document</div>
+              <div className="text-lne-text-muted italic py-3 text-xs">No headings found in document</div>
             )}
           </div>
         )}
@@ -118,73 +119,74 @@ export const InspectorPane: React.FC = () => {
         {/* BACKLINKS TAB */}
         {activeTab === 'backlinks' && (
           <div>
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono">
-              Incoming Links ({backlinks.length})
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
+              <span>INCOMING MENTIONS</span>
+              <span className="text-lne-accent">{backlinks.length}</span>
             </div>
             {backlinks.length > 0 ? (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5">
                 {backlinks.map((b, i) => (
                   <div
                     key={`${b.sourcePath}-${i}`}
                     onClick={() => openFile(b.sourcePath)}
-                    className="p-2.5 rounded bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-colors"
+                    className="p-2.5 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-all shadow-tactile-sm group"
                   >
-                    <div className="flex items-center gap-1.5 text-lne-accent font-medium mb-1 truncate">
-                      <FileText className="w-3 h-3" />
-                      <span>{b.sourceTitle}</span>
+                    <div className="flex items-center gap-1.5 text-lne-accent font-medium mb-1 truncate text-xs group-hover:underline">
+                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{b.sourceTitle}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-lne-text-secondary bg-lne-surface p-1.5 rounded border border-lne-border/60 line-clamp-2">
+                    <div className="text-[11px] font-mono text-lne-text-secondary bg-lne-surface p-2 rounded-lg border border-lne-border/60 line-clamp-2 leading-relaxed">
                       {b.contextSnippet}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-lne-text-muted italic py-2">No incoming backlinks found for this note</div>
+              <div className="text-lne-text-muted italic py-3 text-xs">No incoming backlinks found for this note</div>
             )}
           </div>
         )}
 
         {/* PROPERTIES TAB */}
         {activeTab === 'properties' && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3.5">
             <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
-              Document Metadata
+              METADATA PROPERTIES
             </div>
 
             {/* Title */}
-            <div>
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Title</span>
-              <div className="text-lne-text font-medium mt-0.5">{activeDoc?.title}</div>
+            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Document Title</span>
+              <div className="text-lne-text font-serif text-base mt-0.5">{activeDoc?.title}</div>
             </div>
 
             {/* Tags */}
-            <div>
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Tags</span>
-              <div className="flex flex-wrap gap-1 mt-1">
+            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Taxonomy Tags</span>
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
                 {activeDoc?.tags && activeDoc.tags.length > 0 ? (
                   activeDoc.tags.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-lne-paper border border-lne-border text-lne-accent font-mono text-[10px]"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-sage-soft dark:bg-lne-elevated border border-brand-sage/40 text-emerald-800 dark:text-emerald-300 font-mono text-[10px]"
                     >
                       <Hash className="w-2.5 h-2.5" />
                       {t}
                     </span>
                   ))
                 ) : (
-                  <span className="text-lne-text-muted italic">No tags defined</span>
+                  <span className="text-lne-text-muted italic text-[11px]">No tags assigned</span>
                 )}
               </div>
             </div>
 
             {/* Aliases */}
             {activeDoc?.frontmatter.aliases && (
-              <div>
-                <span className="text-lne-text-muted text-[10px] uppercase font-mono">Aliases</span>
-                <div className="flex flex-wrap gap-1 mt-1">
+              <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
+                <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Aliases</span>
+                <div className="flex flex-wrap gap-1 mt-1.5">
                   {activeDoc.frontmatter.aliases.map((a) => (
-                    <span key={a} className="px-1.5 py-0.5 rounded bg-lne-paper border border-lne-border text-lne-text-secondary font-mono text-[10px]">
+                    <span key={a} className="px-2 py-0.5 rounded-md bg-lne-surface border border-lne-border text-lne-text-secondary font-mono text-[10px]">
                       {a}
                     </span>
                   ))}
@@ -192,18 +194,18 @@ export const InspectorPane: React.FC = () => {
               </div>
             )}
 
-            {/* Path */}
-            <div>
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Storage Path</span>
-              <div className="font-mono text-[10px] text-lne-text-secondary break-all mt-0.5">
+            {/* Storage Path */}
+            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Storage Path</span>
+              <div className="font-mono text-[10px] text-lne-text-secondary break-all mt-1">
                 {activeDoc?.path}
               </div>
             </div>
 
             {/* Word count & Read time */}
             <div className="pt-2 border-t border-lne-border flex items-center justify-between text-lne-text-muted text-[11px]">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-lne-text-muted" />
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-lne-text-muted" />
                 ~{Math.ceil((activeDoc?.body.split(/\s+/).length || 0) / 200)} min read
               </span>
               <span>{activeDoc?.body.split(/\s+/).length || 0} words</span>

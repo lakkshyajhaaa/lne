@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Network, ZoomIn, ZoomOut, RotateCcw, Search } from 'lucide-react';
+import { Network, ZoomIn, ZoomOut, RotateCcw, Search, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
 interface SimNode {
@@ -50,7 +50,7 @@ export const GraphView: React.FC = () => {
           label: n.label,
           type: n.type,
           linkCount: n.linkCount,
-          radius: n.type === 'orphan' ? 7 : Math.min(10 + n.linkCount * 2.5, 20),
+          radius: n.type === 'orphan' ? 7 : Math.min(10 + n.linkCount * 2.5, 22),
         };
       }
 
@@ -66,7 +66,7 @@ export const GraphView: React.FC = () => {
         y: height / 2 + radius * Math.sin(angle),
         vx: (Math.random() - 0.5) * 2,
         vy: (Math.random() - 0.5) * 2,
-        radius: n.type === 'orphan' ? 7 : Math.min(10 + n.linkCount * 2.5, 20),
+        radius: n.type === 'orphan' ? 7 : Math.min(10 + n.linkCount * 2.5, 22),
       };
     });
 
@@ -153,7 +153,6 @@ export const GraphView: React.FC = () => {
       // 3. Center Gravity & Velocity Integration
       for (const n of nodes) {
         if (!n.isDragging) {
-          // Pull toward center
           const cdx = centerX - n.x;
           const cdy = centerY - n.y;
           n.vx += cdx * 0.003;
@@ -175,9 +174,8 @@ export const GraphView: React.FC = () => {
       ctx.scale(zoom, zoom);
 
       const isDark = document.documentElement.classList.contains('dark');
-      const edgeStroke = isDark ? 'rgba(74, 76, 69, 0.45)' : 'rgba(206, 204, 196, 0.65)';
-      const labelColor = isDark ? 'rgba(241, 240, 234, ' : 'rgba(32, 32, 30, ';
-      const accentRgb = isDark ? '215, 123, 98' : '182, 78, 55';
+      const edgeStroke = isDark ? 'rgba(78, 76, 68, 0.5)' : 'rgba(215, 208, 190, 0.7)';
+      const labelColor = isDark ? 'rgba(248, 246, 239, ' : 'rgba(23, 23, 21, ';
 
       // Draw Edges
       for (const e of edges) {
@@ -188,7 +186,7 @@ export const GraphView: React.FC = () => {
           ctx.moveTo(source.x, source.y);
           ctx.lineTo(target.x, target.y);
           ctx.strokeStyle = edgeStroke;
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.4;
           ctx.stroke();
         }
       }
@@ -202,21 +200,23 @@ export const GraphView: React.FC = () => {
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
 
         if (n.type === 'orphan') {
-          ctx.fillStyle = `rgba(245, 158, 11, ${alpha * 0.85})`;
-          ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
+          // Lemon / Rose for orphan notes
+          ctx.fillStyle = `rgba(233, 217, 90, ${alpha * 0.9})`;
+          ctx.strokeStyle = `rgba(214, 195, 59, ${alpha})`;
         } else {
-          ctx.fillStyle = `rgba(${accentRgb}, ${alpha * 0.85})`;
-          ctx.strokeStyle = `rgba(${accentRgb}, ${alpha})`;
+          // Coral for connected notes
+          ctx.fillStyle = `rgba(240, 120, 88, ${alpha * 0.9})`;
+          ctx.strokeStyle = `rgba(223, 100, 66, ${alpha})`;
         }
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.fill();
         ctx.stroke();
 
         // Node Label
-        ctx.font = '500 11px Inter, system-ui, sans-serif';
+        ctx.font = '500 11.5px "Instrument Sans", Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = `${labelColor}${alpha})`;
-        ctx.fillText(n.label, n.x, n.y + n.radius + 14);
+        ctx.fillText(n.label, n.x, n.y + n.radius + 15);
       }
 
       ctx.restore();
@@ -308,63 +308,68 @@ export const GraphView: React.FC = () => {
 
   return (
     <div className="flex-1 h-full bg-lne-paper flex flex-col overflow-hidden select-none relative transition-colors duration-200">
-      {/* Top Toolbar */}
-      <div className="h-10 px-4 border-b border-lne-border bg-lne-surface/90 flex items-center justify-between text-xs text-lne-text z-10 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-medium text-lne-accent font-mono">
-            <Network className="w-4 h-4 text-lne-accent" />
-            <span>Interactive Knowledge Graph</span>
+      {/* Top Floating Glass Toolbar */}
+      <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+        <div className="flex items-center gap-2 bg-lne-surface/90 backdrop-blur-md p-1.5 rounded-2xl border border-lne-border shadow-tactile pointer-events-auto">
+          <div className="flex items-center gap-2 px-2.5 py-1 text-xs font-medium text-lne-accent font-mono">
+            <Network className="w-4 h-4 text-brand-coral" />
+            <span className="hidden sm:inline">Knowledge Topology</span>
           </div>
 
-          <span className="text-lne-border-strong">|</span>
+          <div className="h-4 w-px bg-lne-border" />
 
           {/* Quick in-graph search */}
           <div className="relative">
             <input
               type="text"
-              placeholder="Filter graph nodes..."
+              placeholder="Filter nodes..."
               value={filterTerm}
               onChange={(e) => setFilterTerm(e.target.value)}
-              className="w-44 bg-lne-paper border border-lne-border focus:border-lne-accent rounded px-2 py-0.5 text-xs text-lne-text outline-none pl-6 font-mono"
+              className="w-36 sm:w-48 bg-lne-paper border border-lne-border focus:border-lne-accent rounded-xl px-2.5 py-1 text-xs text-lne-text outline-none pl-7 font-mono shadow-inner"
             />
-            <Search className="w-3 h-3 text-lne-text-muted absolute left-2 top-1.5" />
+            <Search className="w-3.5 h-3.5 text-lne-text-muted absolute left-2 top-1.5" />
           </div>
         </div>
 
         {/* Zoom & Canvas controls */}
-        <div className="flex items-center gap-1.5 font-mono">
-          <span className="flex items-center gap-1 text-[11px] text-lne-text-muted mr-2">
-            <span className="w-2 h-2 rounded-full bg-lne-accent" /> Connected
-            <span className="w-2 h-2 rounded-full bg-amber-500 ml-2" /> Orphan
-          </span>
+        <div className="flex items-center gap-1.5 bg-lne-surface/90 backdrop-blur-md p-1.5 rounded-2xl border border-lne-border shadow-tactile pointer-events-auto font-mono text-xs">
+          <div className="hidden md:flex items-center gap-2 text-[11px] text-lne-text-muted px-2">
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-brand-coral" /> Connected
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-brand-lemon" /> Orphan
+            </span>
+          </div>
 
           <button
             onClick={() => setZoom((z) => Math.min(z * 1.2, 3))}
-            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
+            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
             title="Zoom In"
           >
-            <ZoomIn className="w-3.5 h-3.5" />
+            <ZoomIn className="w-4 h-4" />
           </button>
           <button
             onClick={() => setZoom((z) => Math.max(z * 0.8, 0.3))}
-            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
+            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
             title="Zoom Out"
           >
-            <ZoomOut className="w-3.5 h-3.5" />
+            <ZoomOut className="w-4 h-4" />
           </button>
           <button
             onClick={resetView}
-            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
+            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
             title="Reset View"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
 
           <button
             onClick={() => setViewMode('split')}
-            className="ml-2 px-2.5 py-1 bg-lne-paper hover:bg-lne-accent hover:text-white border border-lne-border rounded text-xs transition-colors"
+            className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-lne-text-muted hover:text-rose-600 rounded-lg transition-colors ml-1"
+            title="Exit Graph View"
           >
-            Close Graph
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -373,8 +378,8 @@ export const GraphView: React.FC = () => {
       <div className="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing">
         <canvas
           ref={canvasRef}
-          width={1200}
-          height={800}
+          width={1400}
+          height={900}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -384,8 +389,8 @@ export const GraphView: React.FC = () => {
         />
 
         {/* Tip pill */}
-        <div className="absolute bottom-3 left-4 text-[10px] text-lne-text-muted font-mono pointer-events-none bg-lne-surface/90 px-2.5 py-1 rounded border border-lne-border shadow-sm">
-          Drag nodes to interact with physics • Drag background to pan • Scroll to zoom • Click node to open
+        <div className="absolute bottom-4 left-4 text-[11px] text-lne-text-muted font-mono pointer-events-none bg-lne-surface/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-lne-border shadow-tactile-sm">
+          Click node to open • Drag node to move • Scroll to zoom • Drag canvas to pan
         </div>
       </div>
     </div>

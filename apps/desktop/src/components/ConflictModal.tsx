@@ -11,62 +11,62 @@ export const ConflictModal: React.FC<ConflictModalProps> = ({ conflict, onResolv
   if (!conflict) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 transition-colors duration-200">
-      <div className="w-full max-w-3xl bg-lne-surface border border-lne-border rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 bg-brand-ink/60 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 transition-colors duration-200">
+      <div className="w-full max-w-3xl bg-lne-surface border border-lne-border rounded-2xl shadow-tactile-lg flex flex-col overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-lne-border bg-lne-paper/80">
-          <div className="flex items-center gap-2 text-lne-accent font-semibold text-sm">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
+          <div className="flex items-center gap-2.5 text-brand-coral font-semibold text-sm">
             <AlertTriangle className="w-4 h-4" />
-            <span className="font-serif">External File Modification Detected</span>
+            <span className="font-serif text-lg font-normal">External File Modification Detected</span>
           </div>
-          <span className="font-mono text-[11px] text-lne-text-muted">{conflict.filePath}</span>
+          <span className="font-mono text-xs text-lne-text-muted">{conflict.filePath}</span>
         </div>
 
         {/* Warning Banner */}
-        <div className="px-5 py-3 bg-lne-elevated border-b border-lne-border text-lne-text-secondary leading-relaxed font-sans">
-          The file on disk was modified by an external process while you have unsaved edits in your buffer.
-          Choose how to reconcile these changes:
+        <div className="px-6 py-3 bg-brand-butter-soft dark:bg-lne-elevated border-b border-lne-border text-lne-text-secondary leading-relaxed font-sans text-xs">
+          The file on disk was modified by an external application while you have unsaved edits in memory.
+          Select reconciliation resolution:
         </div>
 
         {/* Comparison Panes */}
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-lne-border h-64 overflow-hidden bg-lne-paper">
           {/* Your unsaved buffer */}
           <div className="flex flex-col h-full overflow-hidden">
-            <div className="px-3 py-1.5 bg-lne-surface border-b border-lne-border font-mono text-[10px] text-lne-accent font-semibold flex items-center justify-between">
+            <div className="px-3.5 py-2 bg-lne-surface border-b border-lne-border font-mono text-[11px] text-brand-coral font-medium flex items-center justify-between">
               <span>Your Editor Buffer (Unsaved)</span>
               <span>{conflict.memoryContent.length} bytes</span>
             </div>
-            <pre className="flex-1 p-3 overflow-auto font-mono text-[11px] text-lne-text leading-relaxed whitespace-pre-wrap select-text">
+            <pre className="flex-1 p-3.5 overflow-auto font-mono text-xs text-lne-text leading-relaxed whitespace-pre-wrap select-text">
               {conflict.memoryContent}
             </pre>
           </div>
 
           {/* External disk version */}
           <div className="flex flex-col h-full overflow-hidden">
-            <div className="px-3 py-1.5 bg-lne-surface border-b border-lne-border font-mono text-[10px] text-emerald-500 font-semibold flex items-center justify-between">
+            <div className="px-3.5 py-2 bg-lne-surface border-b border-lne-border font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center justify-between">
               <span>External Disk Version</span>
               <span>{conflict.diskContent.length} bytes</span>
             </div>
-            <pre className="flex-1 p-3 overflow-auto font-mono text-[11px] text-lne-text leading-relaxed whitespace-pre-wrap select-text">
+            <pre className="flex-1 p-3.5 overflow-auto font-mono text-xs text-lne-text leading-relaxed whitespace-pre-wrap select-text">
               {conflict.diskContent}
             </pre>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-lne-border bg-lne-paper/80">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={() => onResolve('save_both')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-all shadow-tactile-sm"
           >
-            <Copy className="w-3.5 h-3.5 text-lne-accent" />
+            <Copy className="w-3.5 h-3.5 text-brand-coral" />
             <span>Save Both (.conflict copy)</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={() => onResolve('accept_disk')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-lne-surface hover:bg-red-500/10 border border-lne-border text-lne-text-secondary hover:text-red-500 transition-colors"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lne-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-lne-border text-lne-text-secondary hover:text-rose-600 transition-all shadow-tactile-sm"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Discard Buffer & Accept Disk</span>
@@ -74,7 +74,7 @@ export const ConflictModal: React.FC<ConflictModalProps> = ({ conflict, onResolv
 
             <button
               onClick={() => onResolve('keep_memory')}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-all"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Overwrite Disk with My Buffer</span>

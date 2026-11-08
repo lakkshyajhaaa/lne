@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sun, Moon, ArrowRight, Github, Menu, X, Sparkles } from 'lucide-react';
+import { Sun, Moon, ArrowUpRight, Menu, X } from 'lucide-react';
 import { Wordmark } from '../brand/Wordmark.js';
 
 interface WebsiteNavProps {
@@ -24,149 +24,152 @@ export const WebsiteNav: React.FC<WebsiteNavProps> = ({
   };
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-lne-border bg-lne-paper/90 backdrop-blur-md transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand Wordmark */}
+    <nav className="sticky top-0 z-50 w-full bg-lne-paper/95 backdrop-blur-sm border-b border-lne-border transition-colors duration-200">
+      {/* Top Folio Header Strip */}
+      <div className="hidden md:flex items-center justify-between px-6 lg:px-12 py-1.5 border-b border-lne-border text-[10px] font-mono tracking-widest text-lne-text-muted uppercase">
         <div className="flex items-center gap-4">
+          <span className="font-semibold text-lne-accent">THE INTELLECTUAL CREATIVE STUDIO</span>
+          <span>•</span>
+          <span>PUBLICATION REF. 2026.A</span>
+        </div>
+        <div className="flex items-center gap-6">
+          <span>SOURCE: PLAIN MARKDOWN</span>
+          <span>•</span>
+          <span>DISCIPLINE: TECHNICAL KNOWLEDGE</span>
+          <span>•</span>
+          <span>ln(e) = 1.0</span>
+        </div>
+      </div>
+
+      {/* Main Masthead Line */}
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 h-16 flex items-center justify-between">
+        {/* Left: Wordmark & Proposition Subtitle */}
+        <div className="flex items-baseline gap-6">
           <Wordmark size="xl" showAnnotation onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
-          <div className="hidden md:flex items-center gap-1.5 pl-3 border-l border-lne-border text-[11px] font-mono text-lne-text-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-lne-accent animate-pulse" />
-            <span>v0.1.0 • local-first</span>
-          </div>
+          <span className="hidden lg:inline text-xs font-serif italic text-lne-text-secondary">
+            A space for ideas to take shape.
+          </span>
         </div>
 
-        {/* Desktop Navigation Links */}
-        <div className="hidden lg:flex items-center gap-7 text-xs font-mono uppercase tracking-wider text-lne-text-secondary">
+        {/* Center: Editorial Section Navigation */}
+        <div className="hidden md:flex items-center gap-8 text-[11px] font-mono tracking-wider uppercase text-lne-text-secondary">
           <button
-            onClick={() => scrollTo('philosophy')}
-            className="hover:text-lne-accent transition-colors"
+            onClick={() => scrollTo('manifesto')}
+            className="hover:text-lne-accent transition-colors py-1"
           >
-            Philosophy
+            01. Manifesto
           </button>
           <button
             onClick={() => scrollTo('progression')}
-            className="hover:text-lne-accent transition-colors"
+            className="hover:text-lne-accent transition-colors py-1"
           >
-            Progression
+            02. Progression
           </button>
           <button
-            onClick={() => scrollTo('showcase')}
-            className="hover:text-lne-accent transition-colors"
+            onClick={() => scrollTo('specimen')}
+            className="hover:text-lne-accent transition-colors py-1"
           >
-            Showcase
+            03. Specimen
           </button>
           <button
             onClick={() => scrollTo('architecture')}
-            className="hover:text-lne-accent transition-colors"
+            className="hover:text-lne-accent transition-colors py-1"
           >
-            Architecture
+            04. Architecture
           </button>
           <button
-            onClick={() => scrollTo('use-cases')}
-            className="hover:text-lne-accent transition-colors"
+            onClick={() => scrollTo('colophon')}
+            className="hover:text-lne-accent transition-colors py-1"
           >
-            Applications
-          </button>
-          <button
-            onClick={() => scrollTo('ownership')}
-            className="hover:text-lne-accent transition-colors"
-          >
-            Ownership
+            05. Colophon
           </button>
         </div>
 
-        {/* Right Action Buttons */}
+        {/* Right: Actions */}
         <div className="flex items-center gap-3">
-          {/* GitHub Link */}
+          {/* GitHub Source Link */}
           <a
             href="https://github.com"
             target="_blank"
             rel="noreferrer"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded border border-lne-border hover:border-lne-border-strong text-xs font-mono text-lne-text-secondary hover:text-lne-text transition-colors"
-            title="GitHub Repository"
+            className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-mono text-lne-text-secondary hover:text-lne-accent transition-colors"
           >
-            <Github className="w-3.5 h-3.5" />
-            <span>GitHub</span>
+            <span>Source</span>
+            <ArrowUpRight className="w-3 h-3 text-lne-accent" />
           </a>
 
-          {/* Theme Toggle Button */}
+          {/* Theme Toggle */}
           <button
             onClick={onToggleTheme}
-            className="p-2 rounded border border-lne-border hover:border-lne-border-strong text-lne-text-secondary hover:text-lne-text transition-colors"
-            title={`Switch to ${theme === 'dark' ? 'Paper (Light)' : 'Obsidian (Dark)'} Theme`}
+            className="p-1.5 text-lne-text-secondary hover:text-lne-accent transition-colors"
+            title={`Switch to ${theme === 'dark' ? 'Warm Paper' : 'Dark Carbon'} mode`}
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-lne-accent" />}
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-lne-accent" />}
           </button>
 
-          {/* Primary Call to Action: Launch Live Workspace */}
+          {/* Primary Monograph Action: Launch Workspace */}
           <button
             onClick={onLaunchWorkspace}
-            className="flex items-center gap-2 px-4 py-2 rounded bg-lne-accent hover:bg-lne-accent-hover text-white text-xs font-medium tracking-wide shadow-sm transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
+            className="inline-flex items-center gap-2 px-4 py-2 border border-lne-border-strong hover:border-lne-accent bg-lne-surface hover:bg-lne-elevated text-lne-text hover:text-lne-accent text-xs font-mono uppercase tracking-wider transition-all duration-150"
           >
-            <span>Launch Workspace</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>Enter Workspace</span>
+            <span className="text-lne-accent">→</span>
           </button>
 
-          {/* Mobile Hamburger Button */}
+          {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded border border-lne-border text-lne-text-secondary hover:text-lne-text"
-            aria-label="Open menu"
+            className="md:hidden p-1.5 text-lne-text-secondary hover:text-lne-text"
+            aria-label="Toggle mobile menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-lne-border bg-lne-surface px-6 py-6 flex flex-col gap-4 text-sm font-mono uppercase tracking-wider text-lne-text-secondary">
+        <div className="md:hidden border-t border-lne-border bg-lne-surface px-6 py-6 flex flex-col gap-4 text-xs font-mono uppercase tracking-wider text-lne-text-secondary">
           <button
-            onClick={() => scrollTo('philosophy')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
+            onClick={() => scrollTo('manifesto')}
+            className="text-left py-2 hover:text-lne-accent border-b border-lne-border/60"
           >
-            01. Philosophy
+            01. Manifesto
           </button>
           <button
             onClick={() => scrollTo('progression')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
+            className="text-left py-2 hover:text-lne-accent border-b border-lne-border/60"
           >
-            02. Ideas Take Shape
+            02. Progression
           </button>
           <button
-            onClick={() => scrollTo('showcase')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
+            onClick={() => scrollTo('specimen')}
+            className="text-left py-2 hover:text-lne-accent border-b border-lne-border/60"
           >
-            03. Interactive Workspace
+            03. Working Specimen
           </button>
           <button
             onClick={() => scrollTo('architecture')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
+            className="text-left py-2 hover:text-lne-accent border-b border-lne-border/60"
           >
-            04. Architecture & Systems
+            04. Architecture
           </button>
           <button
-            onClick={() => scrollTo('use-cases')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
+            onClick={() => scrollTo('colophon')}
+            className="text-left py-2 hover:text-lne-accent border-b border-lne-border/60"
           >
-            05. Target Applications
+            05. Colophon
           </button>
-          <button
-            onClick={() => scrollTo('ownership')}
-            className="text-left py-2 hover:text-lne-accent border-b border-lne-border"
-          >
-            06. Open Source & Storage
-          </button>
+
           <button
             onClick={() => {
               setMobileMenuOpen(false);
               onLaunchWorkspace();
             }}
-            className="flex items-center justify-center gap-2 mt-2 py-3 rounded bg-lne-accent text-white font-medium text-xs normal-case tracking-normal"
+            className="mt-2 py-3 bg-lne-accent text-white font-mono text-xs uppercase tracking-wider text-center"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Open ln(e) Workspace</span>
+            Launch Workspace →
           </button>
         </div>
       )}

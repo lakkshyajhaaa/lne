@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Github, Terminal, Sparkles, Check, Copy } from 'lucide-react';
-import { GenerativeCanvas } from '../brand/GenerativeCanvas.js';
+import { ArrowRight, ArrowUpRight, Copy, Check, FileText, Network } from 'lucide-react';
 
 interface HeroSectionProps {
   onLaunchWorkspace: () => void;
@@ -8,7 +7,6 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onLaunchWorkspace }) => {
   const [copiedCli, setCopiedCli] = useState(false);
-  const [rawThought, setRawThought] = useState('Entropy in distributed nodes: S = -k_B \\sum p_i \\ln(p_i) with [[Raft]] consensus');
 
   const handleCopyCli = () => {
     navigator.clipboard.writeText('npm install -g @lne/cli && lne init');
@@ -17,130 +15,164 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onLaunchWorkspace }) =
   };
 
   return (
-    <section className="relative min-h-[92vh] flex flex-col justify-between overflow-hidden border-b border-lne-border bg-lne-paper px-4 sm:px-6 lg:px-8 pt-12 pb-16">
-      {/* Background Generative Mathematical Canvas */}
-      <GenerativeCanvas intensity="subtle" nodeCount={42} />
-
-      {/* Top Editorial Metadata Banner */}
-      <div className="relative z-10 max-w-7xl mx-auto w-full flex items-center justify-between text-[11px] font-mono text-lne-text-muted border-b border-lne-border pb-4">
-        <div className="flex items-center gap-3">
-          <span className="uppercase tracking-widest text-lne-accent font-semibold">THE INTELLECTUAL CREATIVE STUDIO</span>
-          <span>•</span>
-          <span className="hidden sm:inline">SPECIFICATION REF: 2026.11</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="hidden md:inline">LOCAL-FIRST • MARKDOWN SOURCE OF TRUTH</span>
-          <span className="px-2 py-0.5 rounded bg-lne-surface border border-lne-border text-lne-text-secondary">
-            ln(e) = 1
-          </span>
-        </div>
-      </div>
-
-      {/* Central Hero Headline & Proposition */}
-      <div className="relative z-10 max-w-5xl mx-auto w-full my-auto py-12 text-center flex flex-col items-center">
-        {/* Typographic Wordmark & Tagline Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lne-surface/80 border border-lne-border mb-8 shadow-sm backdrop-blur-sm">
-          <span className="w-2 h-2 rounded-full bg-lne-accent animate-ping" />
-          <span className="text-xs font-mono text-lne-text-secondary tracking-wide">
-            Your knowledge. Your files. Your workspace.
-          </span>
-        </div>
-
-        {/* Primary Headline in Instrument Serif */}
-        <h1 className="font-serif text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-normal tracking-tight text-lne-text leading-[0.98] sm:leading-[0.94] mb-8">
-          A space for ideas <br className="hidden sm:inline" />
-          <span className="italic font-normal text-lne-accent">to take shape.</span>
-        </h1>
-
-        {/* Narrative Subhead */}
-        <p className="max-w-2xl text-base sm:text-xl text-lne-text-secondary font-sans font-light leading-relaxed mb-10">
-          Capture thoughts, develop ideas, explore connections and build knowledge in one thoughtfully designed,
-          local-first workspace. Markdown native, mathematically expressive, and developer integrated.
-        </p>
-
-        {/* Call-to-Action Group */}
-        <div className="flex flex-wrap items-center justify-center gap-4 w-full max-w-md">
-          {/* Launch Workspace */}
-          <button
-            onClick={onLaunchWorkspace}
-            className="flex-1 min-w-[200px] flex items-center justify-center gap-2.5 px-6 py-3.5 rounded bg-lne-accent hover:bg-lne-accent-hover text-white text-sm font-medium tracking-wide shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
-          >
-            <span>Launch Workspace</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-
-          {/* GitHub Action */}
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 px-5 py-3.5 rounded bg-lne-surface hover:bg-lne-elevated border border-lne-border hover:border-lne-border-strong text-sm font-mono text-lne-text transition-all duration-200"
-          >
-            <Github className="w-4 h-4 text-lne-text-secondary" />
-            <span>GitHub</span>
-          </a>
-        </div>
-
-        {/* Standalone CLI Quick Copy */}
-        <div className="mt-8 flex items-center gap-2.5 px-4 py-2 rounded bg-lne-surface/80 border border-lne-border text-xs font-mono text-lne-text-secondary shadow-sm">
-          <Terminal className="w-3.5 h-3.5 text-lne-accent" />
-          <span className="select-all">$ npm i -g @lne/cli && lne init</span>
-          <button
-            onClick={handleCopyCli}
-            className="p-1 hover:text-lne-text transition-colors"
-            title="Copy CLI command"
-          >
-            {copiedCli ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Interactive Micro-Sparker Preview Teaser */}
-      <div className="relative z-10 max-w-4xl mx-auto w-full mt-6 bg-lne-surface/90 border border-lne-border rounded-lg shadow-xl backdrop-blur-md overflow-hidden text-xs">
-        {/* Window Chrome Header */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-lne-border bg-lne-elevated/40">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
-            <span className="ml-2 font-mono text-[11px] text-lne-text-muted">idea-canvas.md • preview</span>
+    <section className="relative w-full border-b border-lne-border bg-lne-paper px-6 lg:px-12 pt-12 pb-20 transition-colors duration-200">
+      <div className="max-w-7xl mx-auto">
+        {/* Top Monograph Rule & Coordinates */}
+        <div className="flex items-baseline justify-between border-b border-lne-border pb-3 mb-12 text-[10px] font-mono text-lne-text-muted uppercase tracking-widest">
+          <div className="flex items-center gap-3">
+            <span className="text-lne-accent font-semibold">[PLATE 01.0]</span>
+            <span>MONOGRAPH HERO</span>
+            <span>•</span>
+            <span className="hidden sm:inline">STRUCTURAL SPECIMEN</span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[10px] text-lne-text-muted">
-            <Sparkles className="w-3 h-3 text-lne-accent" />
-            <span>Try typing below to see instantaneous formulation</span>
+          <div className="flex items-center gap-4">
+            <span className="hidden md:inline">ZÜRICH • CAMBRIDGE • TOKYO</span>
+            <span>[47°22′N 8°32′E]</span>
           </div>
         </div>
 
-        {/* Split Input / Formatted Render */}
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-lne-border p-4 gap-4">
-          {/* Raw Thought Input */}
-          <div className="flex flex-col gap-2">
-            <div className="text-[10px] font-mono text-lne-text-muted uppercase tracking-wider flex items-center justify-between">
-              <span>Raw Fragment (Input)</span>
-              <span>Markdown</span>
+        {/* Asymmetrical 5:7 Monograph Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left Column (5 Cols): The Architectural Manifesto */}
+          <div className="lg:col-span-5 flex flex-col justify-between pt-2">
+            <div>
+              <div className="font-mono text-xs uppercase tracking-widest text-lne-accent mb-6 font-semibold">
+                [01 / PROPOSITION]
+              </div>
+
+              <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-normal text-lne-text tracking-tight leading-[0.98] mb-8">
+                Ideas rarely arrive <br />
+                <span className="italic font-normal text-lne-accent">in an organised form.</span>
+              </h1>
+
+              <div className="space-y-4 font-sans text-sm sm:text-base text-lne-text-secondary leading-relaxed font-light mb-10">
+                <p>
+                  They begin as fragments: an equation scrawled on scrap paper, an architectural conjecture, a code snippet,
+                  an unfinished thought.
+                </p>
+                <p>
+                  Traditional software forces you to classify a folder, select a template, or fit into a rigid schema
+                  before you have even had the opportunity to think.
+                </p>
+                <p className="font-serif italic text-lg sm:text-xl text-lne-text pt-2 border-t border-lne-border">
+                  “Capture without friction. Explore without boundaries. Connect when it makes sense.”
+                </p>
+              </div>
             </div>
-            <textarea
-              value={rawThought}
-              onChange={(e) => setRawThought(e.target.value)}
-              rows={3}
-              className="w-full bg-transparent font-mono text-xs text-lne-text border-none focus:outline-none resize-none leading-relaxed"
-              placeholder="Jot down a fleeting thought, equation or link..."
-            />
+
+            {/* Structured Monograph Action Links */}
+            <div className="space-y-3 pt-6 border-t border-lne-border">
+              <button
+                onClick={onLaunchWorkspace}
+                className="group flex items-center justify-between w-full p-3.5 border border-lne-border hover:border-lne-accent bg-lne-surface hover:bg-lne-elevated text-xs font-mono uppercase tracking-wider text-lne-text transition-all duration-150"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-lne-accent font-bold">───</span>
+                  <span>Enter ln(e) Workspace</span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-lne-accent group-hover:translate-x-1 transition-transform" />
+              </button>
+
+              <div className="flex items-center justify-between gap-3">
+                <a
+                  href="https://github.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 flex items-center justify-between p-3 border border-lne-border hover:border-lne-border-strong bg-lne-paper text-xs font-mono uppercase tracking-wider text-lne-text-secondary hover:text-lne-text transition-colors"
+                >
+                  <span>Source on GitHub</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-lne-text-muted" />
+                </a>
+
+                {/* Quiet CLI quick copy */}
+                <button
+                  onClick={handleCopyCli}
+                  className="p-3 border border-lne-border hover:border-lne-border-strong bg-lne-paper text-xs font-mono text-lne-text-secondary hover:text-lne-text flex items-center gap-2 transition-colors"
+                  title="Copy CLI install command"
+                >
+                  <span>$ lne init</span>
+                  {copiedCli ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-lne-text-muted" />}
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Formatted Output Preview */}
-          <div className="flex flex-col gap-2 pl-0 md:pl-2">
-            <div className="text-[10px] font-mono text-lne-text-muted uppercase tracking-wider flex items-center justify-between">
-              <span>Structured Expression (Live Result)</span>
-              <span className="text-lne-accent">ln(e) engine</span>
-            </div>
-            <div className="font-sans text-xs text-lne-text leading-relaxed bg-lne-paper/60 p-2.5 rounded border border-lne-border">
-              <span className="font-semibold text-lne-accent">Concept: </span>
-              <span>{rawThought}</span>
-              <div className="mt-2 pt-2 border-t border-lne-border/60 flex items-center gap-3 font-mono text-[10px] text-lne-text-muted">
-                <span className="text-emerald-500">✓ KaTeX verified</span>
-                <span className="text-blue-400">✓ Wikilink resolved</span>
-                <span className="text-purple-400">✓ Graph node generated</span>
+          {/* Right Column (7 Cols): Grounded Working Specimen Plate */}
+          <div className="lg:col-span-7 flex flex-col">
+            <div className="border border-lne-border bg-lne-surface shadow-xs overflow-hidden">
+              {/* Monograph Plate Header */}
+              <div className="px-5 py-3 border-b border-lne-border bg-lne-paper/80 flex items-center justify-between text-xs font-mono">
+                <div className="flex items-center gap-3">
+                  <span className="w-2 h-2 bg-lne-accent rounded-full" />
+                  <span className="font-semibold text-lne-text">distributed-consensus.md</span>
+                  <span className="text-lne-text-muted hidden sm:inline">• UTF-8 Plain Markdown</span>
+                </div>
+                <div className="text-[10px] text-lne-text-muted uppercase tracking-wider">
+                  Working Specimen
+                </div>
+              </div>
+
+              {/* Monograph Plate Body */}
+              <div className="p-6 sm:p-8 space-y-6 select-text font-sans">
+                {/* YAML Frontmatter Block */}
+                <div className="p-3 bg-lne-paper/70 border border-lne-border font-mono text-xs text-lne-text-secondary leading-relaxed">
+                  <div className="text-[10px] uppercase text-lne-text-muted tracking-wider mb-1">Frontmatter Properties</div>
+                  <div className="text-lne-text font-medium">title: Thermodynamic State Invariance in Asynchronous Consensus</div>
+                  <div>tags: [cs/systems, distributed, thermodynamics]</div>
+                  <div>anchors: [[Paxos]], [[Raft Protocol]], [[Memory Hierarchy]]</div>
+                </div>
+
+                {/* Section Title & Prose */}
+                <div>
+                  <h2 className="font-serif text-2xl sm:text-3xl text-lne-text font-normal mb-3">
+                    1. Information Entropy Formulation
+                  </h2>
+                  <p className="text-xs sm:text-sm text-lne-text-secondary leading-relaxed font-light">
+                    Every consensus protocol can be formally interpreted as an entropy reduction cycle over
+                    uncommitted state machines. By mapping message transitions to Shannon-Boltzmann state distributions:
+                  </p>
+                </div>
+
+                {/* Live Mathematical Formula in Instrument Serif / KaTeX */}
+                <div className="p-4 bg-lne-paper border border-lne-border text-center font-serif text-lg sm:text-xl text-lne-text tracking-wide">
+                  {"S = -k_B \\sum_{i=1}^{n} p_i \\ln(p_i) \\quad \\implies \\quad \\ln(e) = 1.0"}
+                </div>
+
+                {/* Live Architectural Diagram Specification */}
+                <div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-lne-text-muted mb-2 font-semibold flex items-center gap-1.5">
+                    <FileText className="w-3 h-3 text-lne-accent" />
+                    <span>Figure 1.1 — Replicated Log Commit Topology (Mermaid Vector)</span>
+                  </div>
+
+                  <div className="p-4 bg-lne-paper border border-lne-border text-xs font-mono text-lne-text-secondary space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lne-border/60 pb-2">
+                      <span className="px-2 py-0.5 bg-lne-surface border border-lne-border font-semibold text-lne-text">[Leader Node]</span>
+                      <span className="text-lne-accent text-[11px]">─── AppendEntries(Term, LogIdx) ───►</span>
+                      <span className="px-2 py-0.5 bg-lne-surface border border-lne-border font-semibold text-lne-text">[Quorum Follower]</span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                      <span className="text-emerald-700 dark:text-emerald-400">✓ Invariant: Monotonic Leader Log Matching</span>
+                      <span className="text-lne-text-muted">Latency: 0.42ms</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bidirectional Relational Context */}
+                <div className="pt-3 border-t border-lne-border flex items-center justify-between font-mono text-xs text-lne-text-secondary">
+                  <div className="flex items-center gap-2">
+                    <Network className="w-3.5 h-3.5 text-lne-accent" />
+                    <span className="text-lne-accent">[[Operating Systems]]</span>
+                    <span className="text-lne-text-muted">← 4 backlinks</span>
+                  </div>
+                  <span className="text-[10px] text-lne-text-muted">SQLite FTS5 BM25 Ranked</span>
+                </div>
+              </div>
+
+              {/* Monograph Plate Footer Caption */}
+              <div className="px-5 py-3 border-t border-lne-border bg-lne-paper/80 flex items-center justify-between text-[10px] font-mono text-lne-text-muted">
+                <span>PLATE 01.0 — REAL-TIME AST COMPILATION</span>
+                <span>ZERO VENDOR LOCK-IN</span>
               </div>
             </div>
           </div>
