@@ -1,0 +1,23 @@
+{
+  "name": "lne-cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for ln(e) technical workspace",
+  "bin": {
+    "lne": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@lne/core": "*",
+    "@lne/fs-adapter": "*",
+    "@lne/parser": "*",
+    "@lne/search": "*",
+    "@lne/renderer": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

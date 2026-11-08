@@ -1,0 +1,31 @@
+{
+  "name": "lne-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ln(e) - Open-source, local-first technical knowledge and developer workspace",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@lne/desktop",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "markdown",
+    "workspace",
+    "knowledge-base",
+    "latex",
+    "mermaid",
+    "git",
+    "local-first"
+  ],
+  "author": "ln(e) Contributors",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

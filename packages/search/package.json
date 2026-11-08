@@ -1,0 +1,16 @@
+{
+  "name": "@lne/search",
+  "version": "0.1.0",
+  "description": "Full-text search and indexing engine for ln(e)",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@lne/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
