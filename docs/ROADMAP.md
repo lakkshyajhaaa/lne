@@ -4,7 +4,7 @@ This roadmap outlines the phased development plan for **ln(e)**. Each phase prod
 
 ---
 
-## Phase 1 — MVP Foundation (Active)
+## Phase 1 — MVP Foundation (Completed)
 
 The objective of Phase 1 is a rock-solid, production-grade technical workspace foundation.
 
@@ -18,25 +18,25 @@ The objective of Phase 1 is a rock-solid, production-grade technical workspace f
   - [x] Workspace UI layout design
   - [x] Risk mitigation and trade-off analysis
   - [x] Architectural Decision Records (ADRs 0001-0004)
-- [ ] **Core Packages Implementation**
-  - [ ] `@lne/core`: EventBus, state management, models
-  - [ ] `@lne/fs-adapter`: Memory & Node/Web filesystem adapters
-  - [ ] `@lne/parser`: Unified AST, frontmatter, wikilinks, headings, tags
-  - [ ] `@lne/renderer`: KaTeX math, Mermaid diagrams, code highlighting
-  - [ ] `@lne/search`: Inverted index and query engine
-  - [ ] `@lne/graph`: Knowledge graph indexer, backlinks, orphan detection
-  - [ ] `@lne/git-adapter`: Git status parser, diff viewer bridge
-- [ ] **Workspace Application UI**
-  - [ ] Swiss minimalist interface (Dark & Light modes)
-  - [ ] Workspace manager (Create, open, file tree, new file/folder, rename, delete)
-  - [ ] CodeMirror 6 editor with live syntax highlighting and line numbers
-  - [ ] Synchronized live preview pane (split view & single view modes)
-  - [ ] KaTeX math formulas ($\ln(e) = 1$, equations, matrices)
-  - [ ] Mermaid diagrams (flowcharts, sequence diagrams, class diagrams)
-  - [ ] Global workspace search with real-time match highlighting
-  - [ ] Document outline navigation
-  - [ ] Export document to Markdown and formatted HTML
-  - [ ] Unit and integration test suite
+- [x] **Core Packages Implementation**
+  - [x] `@lne/core`: EventBus, state management, models
+  - [x] `@lne/fs-adapter`: Memory & Node/Web filesystem adapters
+  - [x] `@lne/parser`: Unified AST, frontmatter, wikilinks, headings, tags
+  - [x] `@lne/renderer`: KaTeX math, Mermaid diagrams, code highlighting
+  - [x] `@lne/search`: Inverted index and query engine
+  - [x] `@lne/graph`: Knowledge graph indexer, backlinks, orphan detection
+  - [x] `@lne/git-adapter`: Git status parser, diff viewer bridge
+- [x] **Workspace Application UI**
+  - [x] Swiss minimalist interface (Dark & Light modes)
+  - [x] Workspace manager (Create, open, file tree, new file/folder, rename, delete)
+  - [x] CodeMirror 6 editor with live syntax highlighting and line numbers
+  - [x] Synchronized live preview pane (split view & single view modes)
+  - [x] KaTeX math formulas ($\ln(e) = 1$, equations, matrices)
+  - [x] Mermaid diagrams (flowcharts, sequence diagrams, class diagrams)
+  - [x] Global workspace search with real-time match highlighting
+  - [x] Document outline navigation
+  - [x] Export document to Markdown and formatted HTML
+  - [x] Unit and integration test suite (25/25 passing)
 
 ---
 
