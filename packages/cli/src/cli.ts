@@ -12,6 +12,9 @@ Commands:
   new <title>                    Create a new markdown note with frontmatter
   search <query>                 Search workspace full-text and tags
   export <file> [--format html]  Export a note to formatted HTML
+  push                           Push commits to remote Git repository
+  pull                           Pull latest commits from remote Git repository
+  status                         Show workspace and git repository status
   help                           Show this help menu
 
 Version:
@@ -60,6 +63,18 @@ async function main() {
           process.exit(1);
         }
         console.log(LneCli.exportNote(file, 'html'));
+        break;
+      }
+      case 'push': {
+        console.log(LneCli.gitPush());
+        break;
+      }
+      case 'pull': {
+        console.log(LneCli.gitPull());
+        break;
+      }
+      case 'status': {
+        console.log(LneCli.getStatus());
         break;
       }
       default:

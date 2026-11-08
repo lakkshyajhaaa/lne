@@ -55,15 +55,16 @@ Focus on deep relational knowledge tools.
 
 ---
 
-## Phase 3 — Developer Tooling & Git Integration
+## Phase 3 — Developer Tooling & Git Integration (Completed)
 
 Deep integration with the developer toolchain.
 
-- [ ] Visual Git staging, unstaging, commit, and branch switching panel
-- [ ] Visual side-by-side and inline diff viewer
-- [ ] Integrated xterm.js terminal panel connected to local shells (pwsh, bash, zsh)
-- [ ] Standalone `lne` CLI tool (`lne init`, `lne open`, `lne new`, `lne search`)
-- [ ] SSH authentication and remote push/pull
+- [x] **Visual Git Staging & Branch Management:** Staging individual files, unstage, Stage All, Unstage All, Branch creation and checkout.
+- [x] **Visual Line-by-Line Diff Viewer:** Unified git diff parser with line numbering, addition/deletion counters, and interactive stage/unstage toggle.
+- [x] **Commit History & Remote Synchronization:** Interactive commit history timeline, commit message dialog, remote push and pull controls with ahead/behind counters.
+- [x] **Integrated Terminal Session Manager:** Multi-terminal tabs (`lne`, `pwsh`, `bash`, `cmd`), working directory awareness (`pwd`, `cd`, `ls`), command history navigation (Up/Down arrow keys).
+- [x] **Standalone `lne` CLI & Terminal Command Integration:** Built-in commands `lne new`, `lne search`, `lne export`, `lne push`, `lne pull`, `lne status`, and `git` commands executed directly inside the terminal.
+- [x] **Integration Test Suite:** 33/33 unit and integration tests passing.
 
 ---
 

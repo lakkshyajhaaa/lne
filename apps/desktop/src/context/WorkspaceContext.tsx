@@ -4,9 +4,10 @@ import { MemoryFilesystemAdapter } from '@lne/fs-adapter';
 import { parseDocument, buildTagTree, SerializableTagNode } from '@lne/parser';
 import { SearchEngine } from '@lne/search';
 import { KnowledgeGraphEngine, BrokenLinkItem, RefactorPreview, applyRefactor } from '@lne/graph';
-import { MockGitAdapter, GitRepoStatus } from '@lne/git-adapter';
+import { MockGitAdapter, GitRepoStatus, GitCommit, ParsedDiff } from '@lne/git-adapter';
 import { exportToHtml } from '@lne/renderer';
 import { SAMPLE_WORKSPACE_FILES } from '../sample-notes.js';
+import { TerminalSessionManager } from '../terminal/terminal-session.js';
 
 interface PendingRefactorState {
   oldPath: string;
@@ -32,11 +33,14 @@ interface WorkspaceContextType {
   allTags: { tag: string; count: number }[];
   tagTree: SerializableTagNode[];
   gitStatus: GitRepoStatus | null;
+  commitLog: GitCommit[];
+  activeDiff: ParsedDiff | null;
   isGitOpen: boolean;
   isTerminalOpen: boolean;
   activeSidebarTab: 'files' | 'search' | 'tags' | 'graph';
   pendingRefactor: PendingRefactorState | null;
   isTemplatesModalOpen: boolean;
+  terminalManager: TerminalSessionManager;
 
   // Actions
   openFile: (path: string) => Promise<void>;
@@ -57,7 +61,14 @@ interface WorkspaceContextType {
   exportDocument: (format: 'html' | 'md') => void;
   stageFile: (filePath: string) => Promise<void>;
   unstageFile: (filePath: string) => Promise<void>;
+  stageAllFiles: () => Promise<void>;
+  unstageAllFiles: () => Promise<void>;
   commitChanges: (message: string) => Promise<void>;
+  loadDiff: (filePath: string) => Promise<void>;
+  createBranch: (name: string) => Promise<void>;
+  checkoutBranch: (name: string) => Promise<void>;
+  pushRemote: () => Promise<void>;
+  pullRemote: () => Promise<void>;
   refreshGitStatus: () => Promise<void>;
   confirmPendingRefactor: () => Promise<void>;
   skipPendingRefactor: () => Promise<void>;
@@ -86,25 +97,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
   const [pendingRefactor, setPendingRefactor] = useState<PendingRefactorState | null>(null);
   const [gitStatus, setGitStatus] = useState<GitRepoStatus | null>(null);
+  const [commitLog, setCommitLog] = useState<GitCommit[]>([]);
+  const [activeDiff, setActiveDiff] = useState<ParsedDiff | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [allParsedDocs, setAllParsedDocs] = useState<Map<string, ParsedDocument>>(new Map());
 
-  // Initialize workspace files
-  useEffect(() => {
-    async function init() {
-      for (const [path, content] of Object.entries(SAMPLE_WORKSPACE_FILES)) {
-        await fs.writeFile(path, content);
-      }
-      const tree = await fs.buildFileTree('/');
-      setFileTree(tree);
-
-      const initialContent = await fs.readFile('/Getting Started.md');
-      setActiveContent(initialContent);
-
-      await refreshAllIndexes();
-      await refreshGitStatus();
+  const openFileCallback = useCallback(async (path: string) => {
+    try {
+      const content = await fs.readFile(path);
+      setActiveFilePath(path);
+      setActiveContent(content);
+      setIsDirty(false);
+      setOpenTabs((prev) => (prev.includes(path) ? prev : [...prev, path]));
+    } catch (e) {
+      console.error(e);
     }
-    init();
   }, [fs]);
 
   const refreshAllIndexes = useCallback(async () => {
@@ -141,7 +148,42 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const refreshGitStatus = useCallback(async () => {
     const status = await git.getStatus('/');
     setGitStatus(status);
+    const logs = await git.getLog('/');
+    setCommitLog(logs);
   }, [git]);
+
+  // Terminal Manager instance
+  const terminalManager = useMemo(() => {
+    return new TerminalSessionManager(
+      fs,
+      git,
+      searchEngine,
+      openFileCallback,
+      refreshAllIndexes
+    );
+  }, [fs, git, searchEngine, openFileCallback, refreshAllIndexes]);
+
+  // Initialize workspace files
+  useEffect(() => {
+    async function init() {
+      for (const [path, content] of Object.entries(SAMPLE_WORKSPACE_FILES)) {
+        await fs.writeFile(path, content);
+      }
+      const tree = await fs.buildFileTree('/');
+      setFileTree(tree);
+
+      const initialContent = await fs.readFile('/Getting Started.md');
+      setActiveContent(initialContent);
+
+      await refreshAllIndexes();
+      await refreshGitStatus();
+
+      // Pre-load initial diff
+      const defaultDiff = await git.getParsedDiff('/', 'Computer Science/Operating Systems.md');
+      setActiveDiff(defaultDiff);
+    }
+    init();
+  }, [fs]);
 
   // Active parsed document
   const activeDoc = useMemo(() => {
@@ -267,7 +309,6 @@ Start typing your technical notes here...
     const oldTitle = oldPath.split('/').filter(Boolean).pop()?.replace(/\.(md|markdown)$/i, '') || '';
     const newTitle = newPath.split('/').filter(Boolean).pop()?.replace(/\.(md|markdown)$/i, '') || '';
 
-    // Check if there are wikilinks referencing oldTitle
     const preview = graphEngine.previewRenameRefactor(oldTitle, newTitle);
     if (preview.totalOccurrences > 0) {
       setPendingRefactor({
@@ -278,7 +319,6 @@ Start typing your technical notes here...
       return;
     }
 
-    // Direct rename if no references
     await fs.rename(oldPath, newPath);
     if (activeFilePath === oldPath) {
       setActiveFilePath(newPath);
@@ -291,10 +331,7 @@ Start typing your technical notes here...
     if (!pendingRefactor) return;
     const { oldPath, newPath, preview } = pendingRefactor;
 
-    // 1. Refactor wikilinks across all referencing documents
     await applyRefactor(preview, fs);
-
-    // 2. Rename note itself
     await fs.rename(oldPath, newPath);
     if (activeFilePath === oldPath) {
       setActiveFilePath(newPath);
@@ -359,8 +396,44 @@ Start typing your technical notes here...
     await refreshGitStatus();
   }, [git, refreshGitStatus]);
 
+  const stageAllFiles = useCallback(async () => {
+    await git.stageAll('/');
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const unstageAllFiles = useCallback(async () => {
+    await git.unstageAll('/');
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
   const commitChanges = useCallback(async (message: string) => {
     await git.commit('/', message);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const loadDiff = useCallback(async (filePath: string) => {
+    const parsed = await git.getParsedDiff('/', filePath);
+    setActiveDiff(parsed);
+  }, [git]);
+
+  const createBranch = useCallback(async (name: string) => {
+    await git.createBranch('/', name);
+    await git.checkoutBranch('/', name);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const checkoutBranch = useCallback(async (name: string) => {
+    await git.checkoutBranch('/', name);
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const pushRemote = useCallback(async () => {
+    await git.push('/');
+    await refreshGitStatus();
+  }, [git, refreshGitStatus]);
+
+  const pullRemote = useCallback(async () => {
+    await git.pull('/');
     await refreshGitStatus();
   }, [git, refreshGitStatus]);
 
@@ -384,11 +457,14 @@ Start typing your technical notes here...
         allTags,
         tagTree,
         gitStatus,
+        commitLog,
+        activeDiff,
         isGitOpen,
         isTerminalOpen,
         activeSidebarTab,
         pendingRefactor,
         isTemplatesModalOpen,
+        terminalManager,
         openFile,
         closeTab,
         updateContent,
@@ -407,7 +483,14 @@ Start typing your technical notes here...
         exportDocument,
         stageFile,
         unstageFile,
+        stageAllFiles,
+        unstageAllFiles,
         commitChanges,
+        loadDiff,
+        createBranch,
+        checkoutBranch,
+        pushRemote,
+        pullRemote,
         refreshGitStatus,
         confirmPendingRefactor,
         skipPendingRefactor,

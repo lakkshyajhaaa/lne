@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { execSync } from 'node:child_process';
 import { parseDocument } from '@lne/parser';
 import { SearchEngine } from '@lne/search';
 import { exportToHtml } from '@lne/renderer';
@@ -106,5 +107,32 @@ created: ${new Date().toISOString()}
     }
 
     return `Export format '${format}' completed.`;
+  }
+
+  public static gitPush(targetDir: string = process.cwd()): string {
+    try {
+      const output = execSync('git push', { cwd: targetDir, encoding: 'utf-8' });
+      return output || 'Pushed successfully to remote.';
+    } catch (err: any) {
+      return `Git push failed: ${err.message}`;
+    }
+  }
+
+  public static gitPull(targetDir: string = process.cwd()): string {
+    try {
+      const output = execSync('git pull', { cwd: targetDir, encoding: 'utf-8' });
+      return output || 'Pulled latest changes from remote.';
+    } catch (err: any) {
+      return `Git pull failed: ${err.message}`;
+    }
+  }
+
+  public static getStatus(targetDir: string = process.cwd()): string {
+    try {
+      const gitOut = execSync('git status --short', { cwd: targetDir, encoding: 'utf-8' });
+      return gitOut ? `Git Status:\n${gitOut}` : 'Working tree is clean.';
+    } catch {
+      return 'Not a git repository.';
+    }
   }
 }
