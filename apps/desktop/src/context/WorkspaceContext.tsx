@@ -8,6 +8,8 @@ import { MockGitAdapter, GitRepoStatus, GitCommit, ParsedDiff } from '@lne/git-a
 import { exportToHtml } from '@lne/renderer';
 import { SAMPLE_WORKSPACE_FILES } from '../sample-notes.js';
 import { TerminalSessionManager } from '../terminal/terminal-session.js';
+import { ConflictResolver, ConflictInfo, ConflictResolutionChoice } from '../sync/conflict-resolver.js';
+import { PluginHost } from '../plugins/plugin-host.js';
 
 interface PendingRefactorState {
   oldPath: string;
@@ -17,6 +19,7 @@ interface PendingRefactorState {
 
 interface WorkspaceContextType {
   workspaceName: string;
+  fsAdapter: MemoryFilesystemAdapter;
   fileTree: FileNode[];
   activeFilePath: string | null;
   activeDoc: ParsedDocument | null;
@@ -35,11 +38,15 @@ interface WorkspaceContextType {
   gitStatus: GitRepoStatus | null;
   commitLog: GitCommit[];
   activeDiff: ParsedDiff | null;
+  activeConflict: ConflictInfo | null;
   isGitOpen: boolean;
   isTerminalOpen: boolean;
   activeSidebarTab: 'files' | 'search' | 'tags' | 'graph';
   pendingRefactor: PendingRefactorState | null;
   isTemplatesModalOpen: boolean;
+  isPluginsModalOpen: boolean;
+  isBackupModalOpen: boolean;
+  pluginHost: PluginHost;
   terminalManager: TerminalSessionManager;
 
   // Actions
@@ -58,6 +65,8 @@ interface WorkspaceContextType {
   setIsGitOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setIsTerminalOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setIsTemplatesModalOpen: (open: boolean) => void;
+  setIsPluginsModalOpen: (open: boolean) => void;
+  setIsBackupModalOpen: (open: boolean) => void;
   exportDocument: (format: 'html' | 'md') => void;
   stageFile: (filePath: string) => Promise<void>;
   unstageFile: (filePath: string) => Promise<void>;
@@ -70,6 +79,9 @@ interface WorkspaceContextType {
   pushRemote: () => Promise<void>;
   pullRemote: () => Promise<void>;
   refreshGitStatus: () => Promise<void>;
+  refreshAllIndexes: () => Promise<void>;
+  rebuildFtsIndex: () => Promise<void>;
+  resolveActiveConflict: (choice: ConflictResolutionChoice) => Promise<void>;
   confirmPendingRefactor: () => Promise<void>;
   skipPendingRefactor: () => Promise<void>;
   cancelPendingRefactor: () => void;
@@ -82,6 +94,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [git] = useState(() => new MockGitAdapter());
   const [searchEngine] = useState(() => new SearchEngine());
   const [graphEngine] = useState(() => new KnowledgeGraphEngine());
+  const [pluginHost] = useState(() => new PluginHost());
 
   const [workspaceName] = useState('ln(e) workspace');
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
@@ -95,6 +108,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isGitOpen, setIsGitOpen] = useState(false);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
+  const [isPluginsModalOpen, setIsPluginsModalOpen] = useState(false);
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+  const [activeConflict, setActiveConflict] = useState<ConflictInfo | null>(null);
   const [pendingRefactor, setPendingRefactor] = useState<PendingRefactorState | null>(null);
   const [gitStatus, setGitStatus] = useState<GitRepoStatus | null>(null);
   const [commitLog, setCommitLog] = useState<GitCommit[]>([]);
@@ -143,7 +159,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     setAllParsedDocs(docs);
     graphEngine.updateDocuments(Array.from(docs.values()));
+
+    // Persist disposable cache to .lne/index.json
+    try {
+      const cacheData = searchEngine.exportCache();
+      await fs.writeFile('/.lne/index.json', cacheData);
+    } catch {
+      // ignore
+    }
   }, [fs, searchEngine, graphEngine]);
+
+  const rebuildFtsIndex = useCallback(async () => {
+    await refreshAllIndexes();
+  }, [refreshAllIndexes]);
 
   const refreshGitStatus = useCallback(async () => {
     const status = await git.getStatus('/');
@@ -178,7 +206,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       await refreshAllIndexes();
       await refreshGitStatus();
 
-      // Pre-load initial diff
       const defaultDiff = await git.getParsedDiff('/', 'Computer Science/Operating Systems.md');
       setActiveDiff(defaultDiff);
     }
@@ -357,6 +384,15 @@ Start typing your technical notes here...
     setPendingRefactor(null);
   }, []);
 
+  const resolveActiveConflict = useCallback(async (choice: ConflictResolutionChoice) => {
+    if (!activeConflict) return;
+    const result = await ConflictResolver.resolveConflict(activeConflict, choice, fs);
+    setActiveContent(result.resolvedContent);
+    setIsDirty(false);
+    setActiveConflict(null);
+    await refreshAllIndexes();
+  }, [activeConflict, fs, refreshAllIndexes]);
+
   const deleteFile = useCallback(async (path: string) => {
     await fs.delete(path);
     closeTab(path);
@@ -441,6 +477,7 @@ Start typing your technical notes here...
     <WorkspaceContext.Provider
       value={{
         workspaceName,
+        fsAdapter: fs,
         fileTree,
         activeFilePath,
         activeDoc,
@@ -459,11 +496,15 @@ Start typing your technical notes here...
         gitStatus,
         commitLog,
         activeDiff,
+        activeConflict,
         isGitOpen,
         isTerminalOpen,
         activeSidebarTab,
         pendingRefactor,
         isTemplatesModalOpen,
+        isPluginsModalOpen,
+        isBackupModalOpen,
+        pluginHost,
         terminalManager,
         openFile,
         closeTab,
@@ -480,6 +521,8 @@ Start typing your technical notes here...
         setIsGitOpen,
         setIsTerminalOpen,
         setIsTemplatesModalOpen,
+        setIsPluginsModalOpen,
+        setIsBackupModalOpen,
         exportDocument,
         stageFile,
         unstageFile,
@@ -492,6 +535,9 @@ Start typing your technical notes here...
         pushRemote,
         pullRemote,
         refreshGitStatus,
+        refreshAllIndexes,
+        rebuildFtsIndex,
+        resolveActiveConflict,
         confirmPendingRefactor,
         skipPendingRefactor,
         cancelPendingRefactor,

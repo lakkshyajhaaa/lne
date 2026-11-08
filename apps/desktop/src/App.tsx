@@ -10,6 +10,9 @@ import { BottomPanel } from './components/BottomPanel.js';
 import { GraphView } from './components/GraphView.js';
 import { RefactorModal } from './components/RefactorModal.js';
 import { TemplatesModal } from './components/TemplatesModal.js';
+import { ConflictModal } from './components/ConflictModal.js';
+import { BackupModal } from './components/BackupModal.js';
+import { PluginsModal } from './components/PluginsModal.js';
 
 export const AppContent: React.FC = () => {
   const {
@@ -21,6 +24,13 @@ export const AppContent: React.FC = () => {
     cancelPendingRefactor,
     isTemplatesModalOpen,
     setIsTemplatesModalOpen,
+    isBackupModalOpen,
+    setIsBackupModalOpen,
+    isPluginsModalOpen,
+    setIsPluginsModalOpen,
+    activeConflict,
+    resolveActiveConflict,
+    pluginHost,
   } = useWorkspace();
 
   return (
@@ -72,6 +82,25 @@ export const AppContent: React.FC = () => {
       <TemplatesModal
         isOpen={isTemplatesModalOpen}
         onClose={() => setIsTemplatesModalOpen(false)}
+      />
+
+      {/* External Disk Modification Conflict Modal */}
+      <ConflictModal
+        conflict={activeConflict}
+        onResolve={resolveActiveConflict}
+      />
+
+      {/* Workspace Snapshots & Backups Modal */}
+      <BackupModal
+        isOpen={isBackupModalOpen}
+        onClose={() => setIsBackupModalOpen(false)}
+      />
+
+      {/* Plugins & Sandboxed Extensions Modal */}
+      <PluginsModal
+        isOpen={isPluginsModalOpen}
+        onClose={() => setIsPluginsModalOpen(false)}
+        pluginHost={pluginHost}
       />
     </div>
   );

@@ -11,7 +11,9 @@ import {
   Sun,
   Moon,
   ChevronRight,
-  Check
+  Check,
+  Archive,
+  Blocks
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
@@ -31,6 +33,8 @@ export const Header: React.FC = () => {
     exportDocument,
     setIsGitOpen,
     setIsTerminalOpen,
+    setIsBackupModalOpen,
+    setIsPluginsModalOpen,
   } = useWorkspace();
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -208,6 +212,26 @@ export const Header: React.FC = () => {
         >
           <Terminal className="w-3.5 h-3.5" />
           <span>Terminal</span>
+        </button>
+
+        {/* Backups */}
+        <button
+          onClick={() => setIsBackupModalOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+          title="Workspace Backups & Snapshots"
+        >
+          <Archive className="w-3.5 h-3.5" />
+          <span>Backups</span>
+        </button>
+
+        {/* Plugins */}
+        <button
+          onClick={() => setIsPluginsModalOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+          title="Sandboxed Plugins & Extensions"
+        >
+          <Blocks className="w-3.5 h-3.5" />
+          <span>Plugins</span>
         </button>
 
         {/* Theme toggle */}
