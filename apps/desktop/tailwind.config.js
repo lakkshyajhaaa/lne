@@ -9,20 +9,32 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        swiss: {
-          bg: '#090d16',
-          surface: '#0f172a',
-          surfaceHover: '#1e293b',
-          border: '#1e293b',
-          borderLight: '#334155',
-          accent: '#2563eb',
-          accentHover: '#1d4ed8',
-          text: '#f8fafc',
-          textMuted: '#94a3b8',
+        lne: {
+          paper: 'var(--bg-paper)',
+          surface: 'var(--surface)',
+          elevated: 'var(--surface-elevated)',
+          text: 'var(--text-primary)',
+          'text-secondary': 'var(--text-secondary)',
+          'text-muted': 'var(--text-muted)',
+          border: 'var(--border-primary)',
+          'border-strong': 'var(--border-strong)',
+          accent: 'var(--accent)',
+          'accent-hover': 'var(--accent-hover)',
+        },
+        // Direct palette references
+        paper: {
+          light: '#F5F4EF',
+          dark: '#171816',
+        },
+        terracotta: {
+          DEFAULT: '#B64E37',
+          hover: '#963D2B',
+          glow: '#D77B62',
         }
       }
     },

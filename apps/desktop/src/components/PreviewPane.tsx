@@ -66,16 +66,19 @@ export const PreviewPane: React.FC = () => {
   }, [htmlContent, openFile, setSearchQuery, setActiveSidebarTab]);
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#090d16] overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-1.5 border-b border-slate-800 bg-slate-950/40 text-xs font-mono text-slate-500">
-        <span>Technical Live Preview</span>
-        <span className="text-blue-400">KaTeX + Mermaid Engine</span>
+    <div className="flex-1 h-full flex flex-col bg-lne-surface overflow-hidden transition-colors duration-200">
+      <div className="flex items-center justify-between px-4 py-1.5 border-b border-lne-border bg-lne-paper/60 text-[11px] font-mono text-lne-text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-lne-accent" />
+          <span>Technical Live Preview</span>
+        </span>
+        <span className="text-lne-accent font-medium">KaTeX + Mermaid</span>
       </div>
-      <div className="flex-1 overflow-y-auto px-8 py-6 select-text">
+      <div className="flex-1 overflow-y-auto px-6 sm:px-10 py-8 select-text">
         <div
           ref={containerRef}
           dangerouslySetInnerHTML={{ __html: htmlContent }}
-          className="markdown-preview max-w-3xl mx-auto text-slate-200 text-sm leading-relaxed"
+          className="markdown-preview max-w-3xl mx-auto text-lne-text text-sm leading-relaxed"
         />
       </div>
     </div>

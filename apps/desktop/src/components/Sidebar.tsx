@@ -15,13 +15,22 @@ import {
   FolderPlus,
   Hash,
   Sparkles,
-  AlertCircle
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { FileNode } from '@lne/core';
 import { SerializableTagNode } from '@lne/parser';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen = true,
+  onClose,
+}) => {
   const {
     fileTree,
     activeFilePath,
@@ -116,7 +125,7 @@ export const Sidebar: React.FC = () => {
       return (
         <div key={node.path} className="flex flex-col select-none">
           {renamingPath === node.path ? (
-            <div className="flex items-center px-2 py-1 bg-slate-800 rounded mx-1" style={{ paddingLeft: `${depth * 14 + 8}px` }}>
+            <div className="flex items-center px-2 py-1 bg-lne-elevated rounded mx-1" style={{ paddingLeft: `${depth * 14 + 8}px` }}>
               <input
                 type="text"
                 value={renameInput}
@@ -126,7 +135,7 @@ export const Sidebar: React.FC = () => {
                   if (e.key === 'Escape') setRenamingPath(null);
                 }}
                 autoFocus
-                className="w-full bg-slate-900 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white outline-none"
+                className="w-full bg-lne-paper border border-lne-accent rounded px-1.5 py-0.5 text-xs text-lne-text outline-none"
               />
             </div>
           ) : (
@@ -136,31 +145,34 @@ export const Sidebar: React.FC = () => {
                   toggleFolder(node.path);
                 } else {
                   openFile(node.path);
+                  if (onClose && window.innerWidth < 768) {
+                    onClose();
+                  }
                 }
               }}
               style={{ paddingLeft: `${depth * 14 + 8}px` }}
               className={`group flex items-center justify-between py-1.5 pr-2 rounded mx-1 text-xs cursor-pointer transition-colors ${
                 isActive
-                  ? 'bg-blue-600/20 text-blue-300 font-medium'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'bg-lne-accent/15 text-lne-accent font-medium border-l-2 border-lne-accent'
+                  : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/60'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">
                 {isFolder ? (
                   <>
                     {isCollapsed ? (
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <ChevronRight className="w-3.5 h-3.5 text-lne-text-muted shrink-0" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <ChevronDown className="w-3.5 h-3.5 text-lne-text-muted shrink-0" />
                     )}
                     {isCollapsed ? (
-                      <Folder className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+                      <Folder className="w-3.5 h-3.5 text-amber-500/80 shrink-0" />
                     ) : (
-                      <FolderOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <FolderOpen className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     )}
                   </>
                 ) : (
-                  <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-500'}`} />
+                  <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-lne-accent' : 'text-lne-text-muted'}`} />
                 )}
                 <span className="truncate">{node.name.replace(/\.(md|markdown)$/i, '')}</span>
               </div>
@@ -178,7 +190,7 @@ export const Sidebar: React.FC = () => {
                         return next;
                       });
                     }}
-                    className="p-0.5 hover:text-white hover:bg-slate-700/60 rounded"
+                    className="p-0.5 hover:text-lne-text hover:bg-lne-elevated rounded"
                     title="New File in Folder"
                   >
                     <Plus className="w-3 h-3" />
@@ -190,7 +202,7 @@ export const Sidebar: React.FC = () => {
                     setRenamingPath(node.path);
                     setRenameInput(node.name);
                   }}
-                  className="p-0.5 hover:text-white hover:bg-slate-700/60 rounded"
+                  className="p-0.5 hover:text-lne-text hover:bg-lne-elevated rounded"
                   title="Rename"
                 >
                   <Edit2 className="w-3 h-3" />
@@ -202,7 +214,7 @@ export const Sidebar: React.FC = () => {
                       deleteFile(node.path);
                     }
                   }}
-                  className="p-0.5 hover:text-red-400 hover:bg-slate-700/60 rounded"
+                  className="p-0.5 hover:text-red-500 hover:bg-lne-elevated rounded"
                   title="Delete"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -224,7 +236,25 @@ export const Sidebar: React.FC = () => {
                   if (e.key === 'Escape') setNewFileInputPath(null);
                 }}
                 autoFocus
-                className="w-full bg-slate-900 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white outline-none"
+                className="w-full bg-lne-paper border border-lne-accent rounded px-1.5 py-0.5 text-xs text-lne-text outline-none"
+              />
+            </div>
+          )}
+
+          {/* New folder input in folder */}
+          {newFolderNameInput === node.path && (
+            <div className="flex items-center px-2 py-1 mx-1" style={{ paddingLeft: `${(depth + 1) * 14 + 8}px` }}>
+              <input
+                type="text"
+                placeholder="Folder name..."
+                value={fileNameInput}
+                onChange={(e) => setFileNameInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleCreateFolderSubmit(node.path);
+                  if (e.key === 'Escape') setNewFolderNameInput(null);
+                }}
+                autoFocus
+                className="w-full bg-lne-paper border border-lne-accent rounded px-1.5 py-0.5 text-xs text-lne-text outline-none"
               />
             </div>
           )}
@@ -251,29 +281,29 @@ export const Sidebar: React.FC = () => {
               setActiveSidebarTab('search');
             }}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
-            className="flex items-center justify-between py-1.5 pr-2 rounded mx-1 hover:bg-slate-800/50 cursor-pointer text-xs group transition-colors"
+            className="flex items-center justify-between py-1.5 pr-2 rounded mx-1 hover:bg-lne-elevated/60 cursor-pointer text-xs group transition-colors"
           >
-            <div className="flex items-center gap-1.5 text-slate-300 group-hover:text-blue-400 font-mono truncate">
+            <div className="flex items-center gap-1.5 text-lne-text-secondary group-hover:text-lne-accent font-mono truncate">
               {hasChildren ? (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleTag(node.fullPath);
                   }}
-                  className="p-0.5 hover:text-white"
+                  className="p-0.5 hover:text-lne-text"
                 >
                   {isCollapsed ? (
-                    <ChevronRight className="w-3 h-3 text-slate-500" />
+                    <ChevronRight className="w-3 h-3 text-lne-text-muted" />
                   ) : (
-                    <ChevronDown className="w-3 h-3 text-slate-500" />
+                    <ChevronDown className="w-3 h-3 text-lne-text-muted" />
                   )}
                 </button>
               ) : (
-                <Hash className="w-3 h-3 text-slate-500 group-hover:text-blue-400" />
+                <Hash className="w-3 h-3 text-lne-text-muted group-hover:text-lne-accent" />
               )}
               <span className="truncate">{node.segment}</span>
             </div>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-lne-paper border border-lne-border text-lne-text-muted">
               {node.count}
             </span>
           </div>
@@ -286,14 +316,18 @@ export const Sidebar: React.FC = () => {
     });
   };
 
+  if (!isOpen) return null;
+
   return (
-    <aside className="w-64 border-r border-slate-800 bg-[#090d16] flex flex-col shrink-0 select-none">
+    <aside className="w-64 border-r border-lne-border bg-lne-surface flex flex-col shrink-0 select-none transition-colors duration-200">
       {/* Sidebar Navigation Tabs */}
-      <div className="flex items-center border-b border-slate-800 bg-slate-950/60 px-2 py-1.5 gap-1 text-slate-400">
+      <div className="flex items-center border-b border-lne-border bg-lne-paper/60 px-2 py-1.5 gap-1 text-lne-text-secondary">
         <button
           onClick={() => setActiveSidebarTab('files')}
           className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
-            activeSidebarTab === 'files' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+            activeSidebarTab === 'files'
+              ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+              : 'hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Explorer"
         >
@@ -304,7 +338,9 @@ export const Sidebar: React.FC = () => {
         <button
           onClick={() => setActiveSidebarTab('search')}
           className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
-            activeSidebarTab === 'search' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+            activeSidebarTab === 'search'
+              ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+              : 'hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Search Workspace"
         >
@@ -315,7 +351,9 @@ export const Sidebar: React.FC = () => {
         <button
           onClick={() => setActiveSidebarTab('tags')}
           className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
-            activeSidebarTab === 'tags' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+            activeSidebarTab === 'tags'
+              ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+              : 'hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Tags"
         >
@@ -329,12 +367,24 @@ export const Sidebar: React.FC = () => {
             setViewMode('graph');
           }}
           className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
-            activeSidebarTab === 'graph' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+            activeSidebarTab === 'graph'
+              ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+              : 'hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Knowledge Graph"
         >
           <Share2 className="w-3.5 h-3.5" />
         </button>
+
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="md:hidden ml-auto p-1 rounded hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text"
+            title="Close sidebar"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Content Area */}
@@ -342,26 +392,26 @@ export const Sidebar: React.FC = () => {
         {/* FILES TAB */}
         {activeSidebarTab === 'files' && (
           <div>
-            <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-              <span>Workspace Files</span>
+            <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
+              <span>Files</span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsTemplatesModalOpen(true)}
-                  className="p-1 hover:text-blue-400 hover:bg-slate-800 rounded"
+                  className="p-1 hover:text-lne-accent hover:bg-lne-elevated rounded"
                   title="New Note from Template"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-lne-accent" />
                 </button>
                 <button
                   onClick={() => setNewFileInputPath('/')}
-                  className="p-1 hover:text-white hover:bg-slate-800 rounded"
+                  className="p-1 hover:text-lne-text hover:bg-lne-elevated rounded"
                   title="New Blank Note"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setNewFolderNameInput('/')}
-                  className="p-1 hover:text-white hover:bg-slate-800 rounded"
+                  className="p-1 hover:text-lne-text hover:bg-lne-elevated rounded"
                   title="New Folder"
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
@@ -382,7 +432,7 @@ export const Sidebar: React.FC = () => {
                     if (e.key === 'Escape') setNewFileInputPath(null);
                   }}
                   autoFocus
-                  className="w-full bg-slate-900 border border-blue-500 rounded px-2 py-1 text-xs text-white outline-none"
+                  className="w-full bg-lne-paper border border-lne-accent rounded px-2 py-1 text-xs text-lne-text outline-none"
                 />
               </div>
             )}
@@ -400,7 +450,7 @@ export const Sidebar: React.FC = () => {
                     if (e.key === 'Escape') setNewFolderNameInput(null);
                   }}
                   autoFocus
-                  className="w-full bg-slate-900 border border-blue-500 rounded px-2 py-1 text-xs text-white outline-none"
+                  className="w-full bg-lne-paper border border-lne-accent rounded px-2 py-1 text-xs text-lne-text outline-none"
                 />
               </div>
             )}
@@ -419,9 +469,9 @@ export const Sidebar: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
-                className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-md px-2.5 py-1.5 text-xs text-slate-100 outline-none pl-7"
+                className="w-full bg-lne-paper border border-lne-border focus:border-lne-accent rounded-md px-2.5 py-1.5 text-xs text-lne-text outline-none pl-7"
               />
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-lne-text-muted absolute left-2 top-2.5" />
             </div>
 
             {/* Quick tag filter pills */}
@@ -430,7 +480,7 @@ export const Sidebar: React.FC = () => {
                 <button
                   key={quickTag}
                   onClick={() => setSearchQuery(`tag:${quickTag}`)}
-                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-400 transition-colors"
+                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-lne-paper border border-lne-border hover:border-lne-accent hover:text-lne-accent text-lne-text-muted transition-colors"
                 >
                   #{quickTag}
                 </button>
@@ -439,7 +489,7 @@ export const Sidebar: React.FC = () => {
 
             {/* Broken Links Alert if any exist */}
             {brokenLinks.length > 0 && (
-              <div className="p-2 rounded bg-amber-950/20 border border-amber-500/30 text-[11px] text-amber-300">
+              <div className="p-2 rounded bg-amber-950/20 border border-amber-500/30 text-[11px] text-amber-400">
                 <div className="flex items-center gap-1.5 font-semibold mb-1">
                   <AlertCircle className="w-3 h-3 text-amber-400" />
                   <span>{brokenLinks.length} Broken Link(s)</span>
@@ -451,7 +501,7 @@ export const Sidebar: React.FC = () => {
             )}
 
             {/* Search match count */}
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-lne-text-muted font-mono">
               {searchQuery ? `${searchResults.length} matches found` : 'Type to search across workspace'}
             </div>
 
@@ -461,13 +511,13 @@ export const Sidebar: React.FC = () => {
                 <div
                   key={`${r.path}-${r.line}-${i}`}
                   onClick={() => openFile(r.path)}
-                  className="p-2 rounded bg-slate-900/60 border border-slate-800/80 hover:border-blue-500/50 cursor-pointer transition-colors"
+                  className="p-2 rounded bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center justify-between text-xs font-medium text-blue-400 mb-0.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-lne-accent mb-0.5">
                     <span className="truncate">{r.title}</span>
-                    <span className="text-[10px] font-mono text-slate-500">L{r.line}</span>
+                    <span className="text-[10px] font-mono text-lne-text-muted">L{r.line}</span>
                   </div>
-                  <div className="text-[11px] text-slate-400 line-clamp-2 font-mono bg-slate-950/40 p-1 rounded">
+                  <div className="text-[11px] text-lne-text-secondary line-clamp-2 font-mono bg-lne-surface p-1 rounded border border-lne-border/60">
                     {r.snippet}
                   </div>
                 </div>
@@ -479,24 +529,24 @@ export const Sidebar: React.FC = () => {
         {/* TAGS TAB */}
         {activeSidebarTab === 'tags' && (
           <div className="px-3 flex flex-col gap-1">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono">
               Hierarchical Taxonomy
             </div>
             {tagTree.length > 0 ? (
               renderTagTree(tagTree)
             ) : (
-              <div className="text-slate-500 italic py-2 text-xs">No tags in workspace</div>
+              <div className="text-lne-text-muted italic py-2 text-xs">No tags in workspace</div>
             )}
           </div>
         )}
 
         {/* GRAPH TAB */}
         {activeSidebarTab === 'graph' && (
-          <div className="px-3 py-2 text-xs text-slate-400">
-            <p className="mb-3">Interactive force-directed knowledge graph is active in the main workspace canvas.</p>
+          <div className="px-3 py-2 text-xs text-lne-text-secondary font-mono">
+            <p className="mb-3">Interactive force-directed knowledge graph is active in the central canvas.</p>
             <button
               onClick={() => setViewMode('graph')}
-              className="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-medium transition-colors"
+              className="w-full py-1.5 bg-lne-accent hover:bg-lne-accent-hover text-white rounded text-xs font-medium transition-colors"
             >
               Open Full Graph View
             </button>

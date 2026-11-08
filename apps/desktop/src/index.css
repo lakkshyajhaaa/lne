@@ -2,16 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Light Theme — Warm Intellectual Paper */
+  --bg-paper: #F5F4EF;
+  --surface: #FFFFFF;
+  --surface-elevated: #ECEAE2;
+  --text-primary: #20201E;
+  --text-secondary: #74736E;
+  --text-muted: #9A9992;
+  --border-primary: #E5E3DC;
+  --border-strong: #CECCC4;
+  --accent: #B64E37;
+  --accent-hover: #963D2B;
+  --focus-ring: rgba(182, 78, 55, 0.35);
+  --selection: rgba(182, 78, 55, 0.15);
+}
+
+.dark {
+  /* Dark Theme — Deep Intellectual Obsidian */
+  --bg-paper: #171816;
+  --surface: #20211F;
+  --surface-elevated: #282A27;
+  --text-primary: #F1F0EA;
+  --text-secondary: #B0AFA6;
+  --text-muted: #85857D;
+  --border-primary: #353732;
+  --border-strong: #4A4C45;
+  --accent: #D77B62;
+  --accent-hover: #B64E37;
+  --focus-ring: rgba(215, 123, 98, 0.4);
+  --selection: rgba(215, 123, 98, 0.25);
+}
+
 @layer base {
   body {
-    @apply font-sans;
+    background-color: var(--bg-paper);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--text-primary);
   }
 }
 
 /* Custom Minimalist Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -19,25 +58,26 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 3px;
+  background: var(--border-strong);
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: var(--text-muted);
 }
 
-/* CodeMirror 6 Custom Styles */
+/* CodeMirror 6 Custom Styling with Brand Tokens */
 .cm-editor {
   height: 100%;
   font-family: 'JetBrains Mono', monospace;
   font-size: 13.5px;
   background-color: transparent !important;
+  color: var(--text-primary) !important;
 }
 
 .cm-editor .cm-scroller {
-  line-height: 1.65;
-  padding: 16px 8px;
+  line-height: 1.68;
+  padding: 16px 12px;
 }
 
 .cm-editor.cm-focused {
@@ -46,32 +86,64 @@
 
 .cm-gutters {
   background-color: transparent !important;
-  border-right: 1px solid rgba(30, 41, 59, 0.8) !important;
-  color: #64748b !important;
-  font-size: 12px;
+  border-right: 1px solid var(--border-primary) !important;
+  color: var(--text-muted) !important;
+  font-size: 11.5px;
+}
+
+.cm-activeLineGutter {
+  background-color: var(--surface-elevated) !important;
+  color: var(--accent) !important;
+}
+
+.cm-activeLine {
+  background-color: rgba(182, 78, 55, 0.04) !important;
+}
+
+.dark .cm-activeLine {
+  background-color: rgba(215, 123, 98, 0.05) !important;
 }
 
 /* KaTeX adjustments */
 .katex-display {
-  margin: 1.5em 0 !important;
+  margin: 1.25em 0 !important;
+  padding: 0.5em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .katex {
-  font-size: 1.1em !important;
+  font-size: 1.08em !important;
 }
 
 /* Markdown preview prose styles */
 .markdown-preview {
   user-select: text;
+  color: var(--text-primary);
 }
 
 .markdown-preview p {
-  margin-top: 0.75em;
-  margin-bottom: 0.75em;
-  line-height: 1.7;
+  margin-top: 0.85em;
+  margin-bottom: 0.85em;
+  line-height: 1.75;
+}
+
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .markdown-preview ul, .markdown-preview ol {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
+}
+
+/* Fine hairline utility */
+.fine-border {
+  border-color: var(--border-primary);
 }

@@ -63,44 +63,44 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-      <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 transition-colors duration-200">
+      <div className="w-full max-w-xl bg-lne-surface border border-lne-border rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950/80">
-          <div className="flex items-center gap-2 text-slate-100 font-semibold text-sm">
-            <Archive className="w-4 h-4 text-blue-400" />
-            <span>Workspace Backup & Snapshot Recovery</span>
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-lne-border bg-lne-paper/80">
+          <div className="flex items-center gap-2 text-lne-text font-semibold text-sm">
+            <Archive className="w-4 h-4 text-lne-accent" />
+            <span className="font-serif text-base">Workspace Snapshots & Backups</span>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded">
+          <button onClick={onClose} className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[11px] leading-relaxed">
-              Backups are stored locally in <code className="text-blue-400 font-mono">.lne/backups</code>.
+        <div className="p-5 flex flex-col gap-4 bg-lne-surface">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-lne-text-secondary text-[11px] leading-relaxed">
+              Snapshots are archived locally in <code className="text-lne-accent font-mono">.lne/backups</code>.
             </span>
             <button
               onClick={handleCreateBackup}
               disabled={isProcessing}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-lne-accent hover:bg-lne-accent-hover text-white font-medium transition-colors shrink-0 shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Create Backup Now</span>
+              <span>Create Snapshot</span>
             </button>
           </div>
 
           {feedback && (
-            <div className="p-2.5 rounded bg-blue-950/40 border border-blue-500/30 text-blue-300 font-mono text-[11px]">
+            <div className="p-2.5 rounded bg-lne-elevated border border-lne-accent/40 text-lne-accent font-mono text-[11px]">
               {feedback}
             </div>
           )}
 
           {/* Backup List */}
           <div className="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
-            <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider font-mono">
+            <div className="text-[10px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
               Available Snapshots ({backups.length})
             </div>
 
@@ -108,11 +108,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               backups.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between"
+                  className="p-3 rounded-lg bg-lne-paper border border-lne-border flex items-center justify-between"
                 >
                   <div>
-                    <div className="font-semibold text-slate-200">{b.id}</div>
-                    <div className="flex items-center gap-3 text-slate-500 text-[10px] font-mono mt-1">
+                    <div className="font-semibold text-lne-text font-mono text-xs">{b.id}</div>
+                    <div className="flex items-center gap-3 text-lne-text-muted text-[10px] font-mono mt-1">
                       <span>{new Date(b.timestamp).toLocaleString()}</span>
                       <span>•</span>
                       <span>{b.noteCount} notes</span>
@@ -122,26 +122,26 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                   <button
                     onClick={() => handleRestore(b.filePath)}
                     disabled={isProcessing}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text transition-colors"
                   >
-                    <RotateCcw className="w-3 h-3 text-amber-400" />
+                    <RotateCcw className="w-3 h-3 text-lne-accent" />
                     <span>Restore</span>
                   </button>
                 </div>
               ))
             ) : (
-              <div className="text-slate-500 italic py-4 text-center">
-                No backup snapshots found yet. Click "Create Backup Now" to create your first snapshot.
+              <div className="text-lne-text-muted italic py-4 text-center">
+                No backup snapshots found yet. Click "Create Snapshot" to create your first archive.
               </div>
             )}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end px-5 py-3 border-t border-slate-800 bg-slate-950/60">
+        <div className="flex items-center justify-end px-5 py-3 border-t border-lne-border bg-lne-paper/80">
           <button
             onClick={onClose}
-            className="flex items-center gap-1 px-4 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-medium transition-colors"
+            className="flex items-center gap-1 px-4 py-1.5 rounded bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-colors font-mono"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Close</span>

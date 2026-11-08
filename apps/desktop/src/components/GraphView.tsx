@@ -174,6 +174,11 @@ export const GraphView: React.FC = () => {
       ctx.translate(pan.x, pan.y);
       ctx.scale(zoom, zoom);
 
+      const isDark = document.documentElement.classList.contains('dark');
+      const edgeStroke = isDark ? 'rgba(74, 76, 69, 0.45)' : 'rgba(206, 204, 196, 0.65)';
+      const labelColor = isDark ? 'rgba(241, 240, 234, ' : 'rgba(32, 32, 30, ';
+      const accentRgb = isDark ? '215, 123, 98' : '182, 78, 55';
+
       // Draw Edges
       for (const e of edges) {
         const source = nodeMap.get(e.source);
@@ -182,8 +187,8 @@ export const GraphView: React.FC = () => {
           ctx.beginPath();
           ctx.moveTo(source.x, source.y);
           ctx.lineTo(target.x, target.y);
-          ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = edgeStroke;
+          ctx.lineWidth = 1.2;
           ctx.stroke();
         }
       }
@@ -200,8 +205,8 @@ export const GraphView: React.FC = () => {
           ctx.fillStyle = `rgba(245, 158, 11, ${alpha * 0.85})`;
           ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
         } else {
-          ctx.fillStyle = `rgba(37, 99, 235, ${alpha * 0.85})`;
-          ctx.strokeStyle = `rgba(96, 165, 250, ${alpha})`;
+          ctx.fillStyle = `rgba(${accentRgb}, ${alpha * 0.85})`;
+          ctx.strokeStyle = `rgba(${accentRgb}, ${alpha})`;
         }
         ctx.lineWidth = 2;
         ctx.fill();
@@ -210,7 +215,7 @@ export const GraphView: React.FC = () => {
         // Node Label
         ctx.font = '500 11px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = `rgba(248, 250, 252, ${alpha})`;
+        ctx.fillStyle = `${labelColor}${alpha})`;
         ctx.fillText(n.label, n.x, n.y + n.radius + 14);
       }
 
@@ -302,16 +307,16 @@ export const GraphView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full bg-[#090d16] flex flex-col overflow-hidden select-none relative">
+    <div className="flex-1 h-full bg-lne-paper flex flex-col overflow-hidden select-none relative transition-colors duration-200">
       {/* Top Toolbar */}
-      <div className="h-10 px-4 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between text-xs text-slate-400 z-10">
+      <div className="h-10 px-4 border-b border-lne-border bg-lne-surface/90 flex items-center justify-between text-xs text-lne-text z-10 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-medium text-slate-200">
-            <Network className="w-4 h-4 text-blue-400" />
-            <span>Interactive Force-Directed Knowledge Graph</span>
+          <div className="flex items-center gap-1.5 font-medium text-lne-accent font-mono">
+            <Network className="w-4 h-4 text-lne-accent" />
+            <span>Interactive Knowledge Graph</span>
           </div>
 
-          <span className="text-slate-600">|</span>
+          <span className="text-lne-border-strong">|</span>
 
           {/* Quick in-graph search */}
           <div className="relative">
@@ -320,36 +325,36 @@ export const GraphView: React.FC = () => {
               placeholder="Filter graph nodes..."
               value={filterTerm}
               onChange={(e) => setFilterTerm(e.target.value)}
-              className="w-44 bg-slate-900 border border-slate-800 focus:border-blue-500 rounded px-2 py-0.5 text-xs text-slate-200 outline-none pl-6"
+              className="w-44 bg-lne-paper border border-lne-border focus:border-lne-accent rounded px-2 py-0.5 text-xs text-lne-text outline-none pl-6 font-mono"
             />
-            <Search className="w-3 h-3 text-slate-500 absolute left-2 top-1.5" />
+            <Search className="w-3 h-3 text-lne-text-muted absolute left-2 top-1.5" />
           </div>
         </div>
 
         {/* Zoom & Canvas controls */}
-        <div className="flex items-center gap-1.5">
-          <span className="flex items-center gap-1 text-[11px] text-slate-400 mr-2">
-            <span className="w-2 h-2 rounded-full bg-blue-500" /> Connected
+        <div className="flex items-center gap-1.5 font-mono">
+          <span className="flex items-center gap-1 text-[11px] text-lne-text-muted mr-2">
+            <span className="w-2 h-2 rounded-full bg-lne-accent" /> Connected
             <span className="w-2 h-2 rounded-full bg-amber-500 ml-2" /> Orphan
           </span>
 
           <button
             onClick={() => setZoom((z) => Math.min(z * 1.2, 3))}
-            className="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-white"
+            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
             title="Zoom In"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => setZoom((z) => Math.max(z * 0.8, 0.3))}
-            className="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-white"
+            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
             title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={resetView}
-            className="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-white"
+            className="p-1.5 hover:bg-lne-elevated rounded text-lne-text-secondary hover:text-lne-text"
             title="Reset View"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -357,7 +362,7 @@ export const GraphView: React.FC = () => {
 
           <button
             onClick={() => setViewMode('split')}
-            className="ml-2 px-2.5 py-1 bg-slate-800 hover:bg-blue-600 hover:text-white rounded text-xs transition-colors"
+            className="ml-2 px-2.5 py-1 bg-lne-paper hover:bg-lne-accent hover:text-white border border-lne-border rounded text-xs transition-colors"
           >
             Close Graph
           </button>
@@ -379,7 +384,7 @@ export const GraphView: React.FC = () => {
         />
 
         {/* Tip pill */}
-        <div className="absolute bottom-3 left-4 text-[10px] text-slate-500 font-mono pointer-events-none bg-slate-950/80 px-2.5 py-1 rounded border border-slate-800/80">
+        <div className="absolute bottom-3 left-4 text-[10px] text-lne-text-muted font-mono pointer-events-none bg-lne-surface/90 px-2.5 py-1 rounded border border-lne-border shadow-sm">
           Drag nodes to interact with physics • Drag background to pan • Scroll to zoom • Click node to open
         </div>
       </div>

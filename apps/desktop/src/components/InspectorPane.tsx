@@ -18,10 +18,10 @@ export const InspectorPane: React.FC = () => {
 
   if (isCollapsed) {
     return (
-      <div className="w-9 border-l border-slate-800 bg-[#090d16] flex flex-col items-center py-3 select-none">
+      <div className="w-9 border-l border-lne-border bg-lne-surface flex flex-col items-center py-3 select-none transition-colors duration-200">
         <button
           onClick={() => setIsCollapsed(false)}
-          className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
+          className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded"
           title="Expand Right Panel"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -31,14 +31,16 @@ export const InspectorPane: React.FC = () => {
   }
 
   return (
-    <aside className="w-64 border-l border-slate-800 bg-[#090d16] flex flex-col shrink-0 select-none text-xs">
+    <aside className="w-64 border-l border-lne-border bg-lne-surface flex flex-col shrink-0 select-none text-xs transition-colors duration-200">
       {/* Top Header & Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-2 py-1.5 text-slate-400">
+      <div className="flex items-center justify-between border-b border-lne-border bg-lne-paper/60 px-2 py-1.5 text-lne-text-secondary">
         <div className="flex items-center gap-1">
           <button
             onClick={() => setActiveTab('outline')}
             className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
-              activeTab === 'outline' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+              activeTab === 'outline'
+                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+                : 'hover:text-lne-text hover:bg-lne-elevated'
             }`}
             title="Outline"
           >
@@ -49,18 +51,22 @@ export const InspectorPane: React.FC = () => {
           <button
             onClick={() => setActiveTab('backlinks')}
             className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
-              activeTab === 'backlinks' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+              activeTab === 'backlinks'
+                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+                : 'hover:text-lne-text hover:bg-lne-elevated'
             }`}
             title="Backlinks"
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>Backlinks ({backlinks.length})</span>
+            <span>Links ({backlinks.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('properties')}
             className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
-              activeTab === 'properties' ? 'bg-slate-800 text-white font-medium' : 'hover:text-slate-200'
+              activeTab === 'properties'
+                ? 'bg-lne-surface border border-lne-border text-lne-accent font-medium shadow-sm'
+                : 'hover:text-lne-text hover:bg-lne-elevated'
             }`}
             title="Properties"
           >
@@ -70,7 +76,7 @@ export const InspectorPane: React.FC = () => {
 
         <button
           onClick={() => setIsCollapsed(true)}
-          className="p-1 hover:bg-slate-800 text-slate-500 hover:text-white rounded"
+          className="p-1 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded"
           title="Collapse Panel"
         >
           <ChevronRight className="w-3.5 h-3.5" />
@@ -82,7 +88,7 @@ export const InspectorPane: React.FC = () => {
         {/* OUTLINE TAB */}
         {activeTab === 'outline' && (
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono">
               Headings ({activeDoc?.headings.length || 0})
             </div>
             {activeDoc?.headings && activeDoc.headings.length > 0 ? (
@@ -97,14 +103,14 @@ export const InspectorPane: React.FC = () => {
                       }
                     }}
                     style={{ paddingLeft: `${(h.level - 1) * 12 + 4}px` }}
-                    className="py-1 px-2 rounded hover:bg-slate-800/60 text-slate-300 hover:text-blue-400 cursor-pointer truncate transition-colors"
+                    className="py-1 px-2 rounded hover:bg-lne-elevated text-lne-text hover:text-lne-accent cursor-pointer truncate transition-colors"
                   >
                     {h.text}
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-slate-500 italic py-2">No headings in document</div>
+              <div className="text-lne-text-muted italic py-2">No headings in document</div>
             )}
           </div>
         )}
@@ -112,7 +118,7 @@ export const InspectorPane: React.FC = () => {
         {/* BACKLINKS TAB */}
         {activeTab === 'backlinks' && (
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono">
               Incoming Links ({backlinks.length})
             </div>
             {backlinks.length > 0 ? (
@@ -121,20 +127,20 @@ export const InspectorPane: React.FC = () => {
                   <div
                     key={`${b.sourcePath}-${i}`}
                     onClick={() => openFile(b.sourcePath)}
-                    className="p-2 rounded bg-slate-900/70 border border-slate-800 hover:border-blue-500/50 cursor-pointer transition-colors"
+                    className="p-2.5 rounded bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-1.5 text-blue-400 font-medium mb-1 truncate">
+                    <div className="flex items-center gap-1.5 text-lne-accent font-medium mb-1 truncate">
                       <FileText className="w-3 h-3" />
                       <span>{b.sourceTitle}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400 bg-slate-950/60 p-1 rounded line-clamp-2">
+                    <div className="text-[11px] font-mono text-lne-text-secondary bg-lne-surface p-1.5 rounded border border-lne-border/60 line-clamp-2">
                       {b.contextSnippet}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-slate-500 italic py-2">No incoming backlinks found for this note</div>
+              <div className="text-lne-text-muted italic py-2">No incoming backlinks found for this note</div>
             )}
           </div>
         )}
@@ -142,32 +148,32 @@ export const InspectorPane: React.FC = () => {
         {/* PROPERTIES TAB */}
         {activeTab === 'properties' && (
           <div className="flex flex-col gap-3">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
               Document Metadata
             </div>
 
             {/* Title */}
             <div>
-              <span className="text-slate-500 text-[10px] uppercase font-mono">Title</span>
-              <div className="text-slate-200 font-medium mt-0.5">{activeDoc?.title}</div>
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Title</span>
+              <div className="text-lne-text font-medium mt-0.5">{activeDoc?.title}</div>
             </div>
 
             {/* Tags */}
             <div>
-              <span className="text-slate-500 text-[10px] uppercase font-mono">Tags</span>
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Tags</span>
               <div className="flex flex-wrap gap-1 mt-1">
                 {activeDoc?.tags && activeDoc.tags.length > 0 ? (
                   activeDoc.tags.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-950/40 border border-blue-500/30 text-blue-300 font-mono text-[10px]"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-lne-paper border border-lne-border text-lne-accent font-mono text-[10px]"
                     >
                       <Hash className="w-2.5 h-2.5" />
                       {t}
                     </span>
                   ))
                 ) : (
-                  <span className="text-slate-500 italic">No tags defined</span>
+                  <span className="text-lne-text-muted italic">No tags defined</span>
                 )}
               </div>
             </div>
@@ -175,10 +181,10 @@ export const InspectorPane: React.FC = () => {
             {/* Aliases */}
             {activeDoc?.frontmatter.aliases && (
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-mono">Aliases</span>
+                <span className="text-lne-text-muted text-[10px] uppercase font-mono">Aliases</span>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {activeDoc.frontmatter.aliases.map((a) => (
-                    <span key={a} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">
+                    <span key={a} className="px-1.5 py-0.5 rounded bg-lne-paper border border-lne-border text-lne-text-secondary font-mono text-[10px]">
                       {a}
                     </span>
                   ))}
@@ -188,16 +194,16 @@ export const InspectorPane: React.FC = () => {
 
             {/* Path */}
             <div>
-              <span className="text-slate-500 text-[10px] uppercase font-mono">Storage Path</span>
-              <div className="font-mono text-[10px] text-slate-400 break-all mt-0.5">
+              <span className="text-lne-text-muted text-[10px] uppercase font-mono">Storage Path</span>
+              <div className="font-mono text-[10px] text-lne-text-secondary break-all mt-0.5">
                 {activeDoc?.path}
               </div>
             </div>
 
             {/* Word count & Read time */}
-            <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-slate-400 text-[11px]">
+            <div className="pt-2 border-t border-lne-border flex items-center justify-between text-lne-text-muted text-[11px]">
               <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-slate-500" />
+                <Clock className="w-3 h-3 text-lne-text-muted" />
                 ~{Math.ceil((activeDoc?.body.split(/\s+/).length || 0) / 200)} min read
               </span>
               <span>{activeDoc?.body.split(/\s+/).length || 0} words</span>

@@ -13,15 +13,15 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ diff, isStaged, onToggle
   const deletions = diff.lines.filter((l) => l.type === 'delete').length;
 
   return (
-    <div className="flex flex-col h-full bg-slate-950 border border-slate-800 rounded-lg overflow-hidden font-mono text-xs select-text">
+    <div className="flex flex-col h-full bg-lne-paper border border-lne-border rounded-lg overflow-hidden font-mono text-xs select-text">
       {/* Diff Header */}
-      <div className="flex items-center justify-between px-3 py-2 bg-slate-900 border-b border-slate-800 font-sans">
+      <div className="flex items-center justify-between px-3 py-2 bg-lne-surface border-b border-lne-border font-sans">
         <div className="flex items-center gap-2">
-          <FileCode className="w-4 h-4 text-blue-400" />
-          <span className="font-semibold text-slate-200">{diff.file}</span>
+          <FileCode className="w-4 h-4 text-lne-accent" />
+          <span className="font-semibold text-lne-text">{diff.file}</span>
           <div className="flex items-center gap-1.5 ml-2 font-mono text-[11px]">
-            <span className="text-emerald-400 font-medium">+{additions}</span>
-            <span className="text-red-400 font-medium">-{deletions}</span>
+            <span className="text-emerald-500 font-medium">+{additions}</span>
+            <span className="text-red-500 font-medium">-{deletions}</span>
           </div>
         </div>
 
@@ -30,22 +30,22 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ diff, isStaged, onToggle
             onClick={onToggleStage}
             className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-sans transition-colors ${
               isStaged
-                ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                : 'bg-blue-600 hover:bg-blue-500 text-white'
+                ? 'bg-lne-paper hover:bg-lne-elevated text-lne-text border border-lne-border'
+                : 'bg-lne-accent hover:bg-lne-accent-hover text-white shadow-sm'
             }`}
           >
-            {isStaged ? <Minus className="w-3 h-3 text-amber-400" /> : <Plus className="w-3 h-3" />}
+            {isStaged ? <Minus className="w-3 h-3 text-amber-500" /> : <Plus className="w-3 h-3" />}
             <span>{isStaged ? 'Unstage' : 'Stage Changes'}</span>
           </button>
         )}
       </div>
 
       {/* Diff Content Lines */}
-      <div className="flex-1 overflow-auto divide-y divide-slate-900/60 leading-relaxed">
+      <div className="flex-1 overflow-auto divide-y divide-lne-border/40 leading-relaxed">
         {diff.lines.map((line, idx) => {
           if (line.type === 'header') {
             return (
-              <div key={idx} className="bg-blue-950/40 text-blue-300 px-3 py-1 font-bold text-[11px]">
+              <div key={idx} className="bg-lne-elevated text-lne-accent px-3 py-1 font-bold text-[11px] border-b border-lne-border/60">
                 {line.text}
               </div>
             );
@@ -59,19 +59,19 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ diff, isStaged, onToggle
               key={idx}
               className={`flex items-stretch ${
                 isAdd
-                  ? 'bg-emerald-950/30 text-emerald-300'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                   : isDel
-                  ? 'bg-red-950/30 text-red-300'
-                  : 'text-slate-400 hover:bg-slate-900/30'
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'text-lne-text-secondary hover:bg-lne-elevated/40'
               }`}
             >
               {/* Old Line Number */}
-              <div className="w-10 px-2 py-0.5 text-right text-slate-600 select-none bg-slate-950/40 border-r border-slate-900">
+              <div className="w-10 px-2 py-0.5 text-right text-lne-text-muted select-none bg-lne-surface/40 border-r border-lne-border">
                 {line.oldLine || ''}
               </div>
 
               {/* New Line Number */}
-              <div className="w-10 px-2 py-0.5 text-right text-slate-600 select-none bg-slate-950/40 border-r border-slate-900">
+              <div className="w-10 px-2 py-0.5 text-right text-lne-text-muted select-none bg-lne-surface/40 border-r border-lne-border">
                 {line.newLine || ''}
               </div>
 

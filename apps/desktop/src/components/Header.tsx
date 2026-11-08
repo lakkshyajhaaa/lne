@@ -13,11 +13,22 @@ import {
   ChevronRight,
   Check,
   Archive,
-  Blocks
+  Blocks,
+  Globe,
+  Menu
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
+import { Wordmark } from './brand/Wordmark.js';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onSwitchToWebsite?: () => void;
+  onToggleMobileSidebar?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  onSwitchToWebsite,
+  onToggleMobileSidebar,
+}) => {
   const {
     activeDoc,
     activeFilePath,
@@ -47,124 +58,143 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-12 border-b border-slate-800 bg-[#090d16] flex items-center justify-between px-3 text-sm select-none z-20">
+    <header className="h-12 border-b border-lne-border bg-lne-surface flex items-center justify-between px-3 text-sm select-none z-20 transition-colors duration-200">
       {/* Brand & Breadcrumbs */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-blue-950/40 border border-blue-500/30 group cursor-default" title="ln(e) = 1">
-          <span className="font-serif italic font-bold text-base text-blue-400 tracking-wider">ln(e)</span>
-          <span className="text-[10px] font-mono text-blue-300/70 opacity-80 group-hover:opacity-100 transition-opacity">=1</span>
-        </div>
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Mobile Sidebar Hamburger */}
+        {onToggleMobileSidebar && (
+          <button
+            onClick={onToggleMobileSidebar}
+            className="md:hidden p-1.5 rounded hover:bg-lne-elevated text-lne-text-secondary hover:text-lne-text"
+            title="Toggle File Explorer"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+        )}
 
-        <div className="h-4 w-px bg-slate-800" />
+        {/* Typographic Wordmark */}
+        <Wordmark
+          size="md"
+          showAnnotation
+          onClick={onSwitchToWebsite}
+          className="shrink-0"
+        />
+
+        <div className="hidden sm:block h-4 w-px bg-lne-border mx-1" />
 
         {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-          <span className="text-slate-500">workspace</span>
+        <div className="hidden sm:flex items-center gap-1.5 text-xs text-lne-text-secondary font-mono truncate">
+          <span className="text-lne-text-muted">workspace</span>
           {activeFilePath && (
             <>
-              <ChevronRight className="w-3 h-3 text-slate-600" />
-              <span className="text-slate-200 truncate max-w-[200px]">{activeDoc?.title || activeFilePath}</span>
+              <ChevronRight className="w-3 h-3 text-lne-border-strong shrink-0" />
+              <span className="text-lne-text truncate max-w-[140px] md:max-w-[220px]">
+                {activeDoc?.title || activeFilePath}
+              </span>
               {isDirty && (
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse ml-1" title="Unsaved changes" />
+                <span
+                  className="w-2 h-2 rounded-full bg-lne-accent animate-pulse ml-1 shrink-0"
+                  title="Unsaved changes"
+                />
               )}
             </>
           )}
         </div>
       </div>
 
-      {/* Center View Controls */}
-      <div className="flex items-center bg-slate-900/80 p-0.5 rounded-lg border border-slate-800 text-xs">
+      {/* Center View Controls (Segmented Switcher) */}
+      <div className="flex items-center bg-lne-paper p-0.5 rounded-lg border border-lne-border text-xs">
         <button
           onClick={() => setViewMode('edit')}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md transition-all ${
             viewMode === 'edit'
-              ? 'bg-blue-600 text-white font-medium shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              ? 'bg-lne-accent text-white font-medium shadow-sm'
+              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Editor Only"
         >
           <Edit3 className="w-3.5 h-3.5" />
-          <span>Editor</span>
+          <span className="hidden md:inline">Editor</span>
         </button>
 
         <button
           onClick={() => setViewMode('split')}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md transition-all ${
             viewMode === 'split'
-              ? 'bg-blue-600 text-white font-medium shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              ? 'bg-lne-accent text-white font-medium shadow-sm'
+              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Split View (Editor + Live Preview)"
         >
           <Columns className="w-3.5 h-3.5" />
-          <span>Split</span>
+          <span className="hidden md:inline">Split</span>
         </button>
 
         <button
           onClick={() => setViewMode('preview')}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md transition-all ${
             viewMode === 'preview'
-              ? 'bg-blue-600 text-white font-medium shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              ? 'bg-lne-accent text-white font-medium shadow-sm'
+              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Live Preview Only"
         >
           <Eye className="w-3.5 h-3.5" />
-          <span>Preview</span>
+          <span className="hidden md:inline">Preview</span>
         </button>
 
         <button
           onClick={() => setViewMode('graph')}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md transition-all ${
             viewMode === 'graph'
-              ? 'bg-blue-600 text-white font-medium shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              ? 'bg-lne-accent text-white font-medium shadow-sm'
+              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Knowledge Graph View"
         >
           <Network className="w-3.5 h-3.5" />
-          <span>Graph</span>
+          <span className="hidden md:inline">Graph</span>
         </button>
       </div>
 
-      {/* Right Controls: Save, Export, Git, Terminal, Theme */}
-      <div className="flex items-center gap-2">
+      {/* Right Controls: Save, Export, Git, Terminal, Theme, Back to Website */}
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Save button */}
         <button
           onClick={handleSave}
           disabled={!isDirty && !savedBadge}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-all border ${
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs transition-all border ${
             savedBadge
-              ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-400'
+              ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-400'
               : isDirty
-              ? 'bg-blue-600 border-blue-500 text-white hover:bg-blue-500'
-              : 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed'
+              ? 'bg-lne-accent border-lne-accent text-white hover:bg-lne-accent-hover shadow-sm'
+              : 'bg-lne-paper border-lne-border text-lne-text-muted cursor-not-allowed opacity-60'
           }`}
           title="Save file (Ctrl+S)"
         >
           {savedBadge ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-          <span>{savedBadge ? 'Saved' : 'Save'}</span>
+          <span className="hidden sm:inline">{savedBadge ? 'Saved' : 'Save'}</span>
         </button>
 
         {/* Export dropdown */}
         <div className="relative">
           <button
             onClick={() => setExportMenuOpen(!exportMenuOpen)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs bg-lne-paper border border-lne-border text-lne-text hover:bg-lne-elevated transition-colors"
             title="Export Document"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export</span>
+            <Download className="w-3.5 h-3.5 text-lne-text-secondary" />
+            <span className="hidden sm:inline">Export</span>
           </button>
 
           {exportMenuOpen && (
-            <div className="absolute right-0 mt-1 w-36 bg-slate-900 border border-slate-800 rounded-md shadow-xl py-1 z-50 text-xs">
+            <div className="absolute right-0 mt-1 w-40 bg-lne-surface border border-lne-border rounded-md shadow-xl py-1 z-50 text-xs font-mono">
               <button
                 onClick={() => {
                   exportDocument('html');
                   setExportMenuOpen(false);
                 }}
-                className="w-full text-left px-3 py-1.5 text-slate-300 hover:bg-blue-600 hover:text-white transition-colors"
+                className="w-full text-left px-3 py-1.5 text-lne-text hover:bg-lne-accent hover:text-white transition-colors"
               >
                 Export as HTML
               </button>
@@ -173,7 +203,7 @@ export const Header: React.FC = () => {
                   exportDocument('md');
                   setExportMenuOpen(false);
                 }}
-                className="w-full text-left px-3 py-1.5 text-slate-300 hover:bg-blue-600 hover:text-white transition-colors"
+                className="w-full text-left px-3 py-1.5 text-lne-text hover:bg-lne-accent hover:text-white transition-colors"
               >
                 Export as Markdown
               </button>
@@ -181,43 +211,43 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        <div className="h-4 w-px bg-slate-800 mx-1" />
+        <div className="hidden sm:block h-4 w-px bg-lne-border mx-0.5" />
 
         {/* Git toggle */}
         <button
           onClick={() => setIsGitOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs border transition-colors ${
+          className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded text-xs border transition-colors ${
             isGitOpen
-              ? 'bg-blue-950/60 border-blue-500/40 text-blue-400'
-              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+              ? 'bg-lne-accent/15 border-lne-accent text-lne-accent'
+              : 'bg-lne-paper border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Toggle Git Panel"
         >
           <GitBranch className="w-3.5 h-3.5" />
-          <span className="font-mono text-[11px]">{gitStatus?.currentBranch || 'main'}</span>
+          <span className="hidden md:inline font-mono text-[11px]">{gitStatus?.currentBranch || 'main'}</span>
           {gitStatus?.files && gitStatus.files.length > 0 && (
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+            <span className="w-1.5 h-1.5 rounded-full bg-lne-accent" />
           )}
         </button>
 
         {/* Terminal toggle */}
         <button
           onClick={() => setIsTerminalOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs border transition-colors ${
+          className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded text-xs border transition-colors ${
             isTerminalOpen
-              ? 'bg-blue-950/60 border-blue-500/40 text-blue-400'
-              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+              ? 'bg-lne-accent/15 border-lne-accent text-lne-accent'
+              : 'bg-lne-paper border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
           }`}
           title="Toggle Terminal Panel"
         >
           <Terminal className="w-3.5 h-3.5" />
-          <span>Terminal</span>
+          <span className="hidden md:inline">Terminal</span>
         </button>
 
         {/* Backups */}
         <button
           onClick={() => setIsBackupModalOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+          className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-lne-paper border border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated transition-colors"
           title="Workspace Backups & Snapshots"
         >
           <Archive className="w-3.5 h-3.5" />
@@ -227,7 +257,7 @@ export const Header: React.FC = () => {
         {/* Plugins */}
         <button
           onClick={() => setIsPluginsModalOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+          className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-lne-paper border border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated transition-colors"
           title="Sandboxed Plugins & Extensions"
         >
           <Blocks className="w-3.5 h-3.5" />
@@ -237,11 +267,23 @@ export const Header: React.FC = () => {
         {/* Theme toggle */}
         <button
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="p-1.5 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 transition-colors"
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          className="p-1.5 rounded border border-lne-border bg-lne-paper hover:bg-lne-elevated text-lne-text-secondary hover:text-lne-text transition-colors"
+          title={`Switch to ${theme === 'dark' ? 'Paper (Light)' : 'Obsidian (Dark)'} Theme`}
         >
-          {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-lne-accent" />}
         </button>
+
+        {/* Switch back to Website / Showcase */}
+        {onSwitchToWebsite && (
+          <button
+            onClick={onSwitchToWebsite}
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs border border-lne-border bg-lne-paper hover:bg-lne-elevated text-lne-accent hover:border-lne-accent transition-colors"
+            title="Return to ln(e) Website & Digital Experience"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline font-mono">Website</span>
+          </button>
+        )}
       </div>
     </header>
   );
