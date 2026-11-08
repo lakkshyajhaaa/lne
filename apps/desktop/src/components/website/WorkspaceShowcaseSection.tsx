@@ -4,7 +4,7 @@ import {
   Network,
   GitBranch,
   Columns,
-  Sparkles,
+  Calculator,
   ArrowRight,
   FolderTree,
   Hash,
@@ -91,7 +91,7 @@ Invariants:
                 : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Calculator className="w-3.5 h-3.5" />
             <span>[02. FORMAL MATH]</span>
           </button>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Sparkles, Network, Command } from 'lucide-react';
+import { Plus, LayoutTemplate, Network, Command } from 'lucide-react';
 import { useWorkspace } from './context/WorkspaceContext.js';
 import { Header } from './components/Header.js';
 import { Sidebar } from './components/Sidebar.js';
@@ -131,28 +131,28 @@ export const AppContent: React.FC = () => {
             {viewMode === 'graph' ? (
               <GraphView />
             ) : !activeFilePath ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-brand-butter-soft/30 dark:bg-lne-surface overflow-y-auto">
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-lne-surface overflow-y-auto">
                 <div className="max-w-md flex flex-col items-center">
-                  <div className="p-3 rounded-2xl bg-brand-butter dark:bg-lne-elevated mb-5 shadow-tactile-sm">
+                  <div className="mb-6">
                     <Wordmark size="xl" showAnnotation />
                   </div>
 
                   <h2 className="font-serif text-3xl font-normal text-lne-text mb-2">
-                    A space for ideas to take shape.
+                    A space for ideas to take shape
                   </h2>
                   <p className="text-xs sm:text-sm text-lne-text-secondary leading-relaxed mb-8 font-light">
-                    Select a note from the left explorer, or create a new formulation below to begin drafting.
+                    Select a note from the explorer, or start a new document below.
                   </p>
 
-                  {/* Tactile Quick Action Cards */}
+                  {/* Quick Action Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-8">
                     <button
                       onClick={() => createFile('/', 'Untitled Note.md')}
-                      className="p-4 rounded-xl bg-lne-surface border border-lne-border hover:border-lne-accent text-left transition-all shadow-tactile-sm group"
+                      className="p-4 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent text-left transition-colors group"
                     >
-                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-brand-coral mb-1">
-                        <Plus className="w-4 h-4 text-brand-coral" />
-                        <span>Blank Formulation</span>
+                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-lne-accent mb-1">
+                        <Plus className="w-4 h-4 text-lne-accent" />
+                        <span>New note</span>
                       </div>
                       <p className="text-[11px] text-lne-text-secondary">
                         Start writing immediately in plain CommonMark.
@@ -161,14 +161,14 @@ export const AppContent: React.FC = () => {
 
                     <button
                       onClick={() => setIsTemplatesModalOpen(true)}
-                      className="p-4 rounded-xl bg-lne-surface border border-lne-border hover:border-lne-accent text-left transition-all shadow-tactile-sm group"
+                      className="p-4 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent text-left transition-colors group"
                     >
-                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-brand-coral mb-1">
-                        <Sparkles className="w-4 h-4 text-brand-lemon" />
-                        <span>Use a Template</span>
+                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-lne-accent mb-1">
+                        <LayoutTemplate className="w-4 h-4 text-lne-accent" />
+                        <span>From template</span>
                       </div>
                       <p className="text-[11px] text-lne-text-secondary">
-                        Choose Tech Spec, CS Lecture, or Dev Log.
+                        Tech spec, lecture note, or dev log.
                       </p>
                     </button>
                   </div>
@@ -177,10 +177,10 @@ export const AppContent: React.FC = () => {
                   <div className="flex items-center gap-3 text-xs text-lne-text-muted font-mono">
                     <button
                       onClick={() => setViewMode('graph')}
-                      className="flex items-center gap-1.5 hover:text-brand-coral transition-colors"
+                      className="flex items-center gap-1.5 hover:text-lne-accent transition-colors"
                     >
                       <Network className="w-3.5 h-3.5" />
-                      <span>Explore Knowledge Graph</span>
+                      <span>Knowledge graph</span>
                     </button>
                     <span>•</span>
                     <span className="flex items-center gap-1">

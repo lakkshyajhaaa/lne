@@ -72,33 +72,31 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        {/* Typographic Wordmark with tactile pill container */}
-        <div className="px-2.5 py-1 rounded-lg bg-brand-butter/40 dark:bg-lne-elevated/60 border border-lne-border/60 flex items-center">
-          <Wordmark
-            size="md"
-            showAnnotation
-            onClick={onSwitchToWebsite}
-            className="shrink-0 cursor-pointer"
-          />
-        </div>
+        {/* Typographic Wordmark */}
+        <Wordmark
+          size="md"
+          showAnnotation
+          onClick={onSwitchToWebsite}
+          className="shrink-0 cursor-pointer"
+        />
 
-        <div className="hidden sm:block h-4 w-px bg-lne-border mx-0.5" />
+        <div className="hidden sm:block h-4 w-px bg-lne-border mx-1" />
 
-        {/* Breadcrumbs with tactile pill */}
-        <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono text-lne-text-secondary truncate">
-          <span className="px-2 py-0.5 rounded-full bg-lne-paper border border-lne-border text-[11px] text-lne-text-muted">
+        {/* Breadcrumbs */}
+        <div className="hidden sm:flex items-center gap-1.5 text-xs text-lne-text-secondary truncate font-mono">
+          <span className="text-lne-text-muted text-[11px]">
             workspace
           </span>
           {activeFilePath && (
             <>
               <ChevronRight className="w-3 h-3 text-lne-border-strong shrink-0" />
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-lne-paper border border-lne-border max-w-[160px] md:max-w-[240px]">
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-lne-paper border border-lne-border max-w-[160px] md:max-w-[240px]">
                 <span className="text-lne-text truncate text-xs font-sans">
                   {activeDoc?.title || activeFilePath}
                 </span>
                 {isDirty && (
                   <span
-                    className="w-2 h-2 rounded-full bg-lne-accent animate-pulse shrink-0"
+                    className="w-1.5 h-1.5 rounded-full bg-lne-accent shrink-0"
                     title="Unsaved changes"
                   />
                 )}
@@ -108,16 +106,16 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Center View Controls: Tactile Segmented Pill Switcher */}
-      <div className="flex items-center bg-lne-paper p-1 rounded-xl border border-lne-border shadow-inner text-xs">
+      {/* Center View Controls: Quiet Segmented Switcher */}
+      <div className="flex items-center bg-lne-paper p-0.5 rounded-lg border border-lne-border text-xs">
         <button
           onClick={() => setViewMode('edit')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-150 ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'edit'
-              ? 'bg-lne-surface text-lne-accent font-semibold shadow-tactile-sm border border-lne-border/60'
+              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
               : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
           }`}
-          title="Editor Only"
+          title="Editor only"
         >
           <Edit3 className="w-3.5 h-3.5" />
           <span className="hidden md:inline text-xs">Editor</span>
@@ -125,12 +123,12 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={() => setViewMode('split')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-150 ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'split'
-              ? 'bg-lne-surface text-lne-accent font-semibold shadow-tactile-sm border border-lne-border/60'
+              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
               : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
           }`}
-          title="Split View (Editor + Live Preview)"
+          title="Split view"
         >
           <Columns className="w-3.5 h-3.5" />
           <span className="hidden md:inline text-xs">Split</span>
@@ -138,12 +136,12 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={() => setViewMode('preview')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-150 ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'preview'
-              ? 'bg-lne-surface text-lne-accent font-semibold shadow-tactile-sm border border-lne-border/60'
+              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
               : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
           }`}
-          title="Live Preview Only"
+          title="Live preview only"
         >
           <Eye className="w-3.5 h-3.5" />
           <span className="hidden md:inline text-xs">Preview</span>
@@ -151,12 +149,12 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={() => setViewMode('graph')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-150 ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
             viewMode === 'graph'
-              ? 'bg-lne-surface text-lne-accent font-semibold shadow-tactile-sm border border-lne-border/60'
+              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
               : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
           }`}
-          title="Knowledge Graph View"
+          title="Knowledge graph view"
         >
           <Network className="w-3.5 h-3.5" />
           <span className="hidden md:inline text-xs">Graph</span>

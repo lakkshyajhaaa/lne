@@ -67,21 +67,21 @@ export const CommitHistory: React.FC<CommitHistoryProps> = ({
           <button
             onClick={handlePull}
             disabled={isPulling}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lne-paper hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-all shadow-tactile-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lne-paper hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-colors shadow-tactile-sm disabled:opacity-60"
             title="Pull commits from remote"
           >
-            <ArrowDown className={`w-3.5 h-3.5 text-brand-coral ${isPulling ? 'animate-bounce' : ''}`} />
-            <span>Pull {behind > 0 ? `(${behind})` : ''}</span>
+            <ArrowDown className={`w-3.5 h-3.5 text-brand-coral ${isPulling ? 'opacity-40' : ''}`} />
+            <span>{isPulling ? 'Pulling...' : `Pull ${behind > 0 ? `(${behind})` : ''}`}</span>
           </button>
 
           <button
             onClick={handlePush}
             disabled={isPushing}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-colors disabled:opacity-60"
             title="Push commits to remote"
           >
-            <ArrowUp className={`w-3.5 h-3.5 ${isPushing ? 'animate-bounce' : ''}`} />
-            <span>Push {ahead > 0 ? `(${ahead})` : ''}</span>
+            <ArrowUp className={`w-3.5 h-3.5 ${isPushing ? 'opacity-40' : ''}`} />
+            <span>{isPushing ? 'Pushing...' : `Push ${ahead > 0 ? `(${ahead})` : ''}`}</span>
           </button>
         </div>
       </div>

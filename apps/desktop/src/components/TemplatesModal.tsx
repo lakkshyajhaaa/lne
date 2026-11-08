@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileCode, X, ArrowRight, Sparkles } from 'lucide-react';
+import { FileCode, X, ArrowRight, LayoutTemplate } from 'lucide-react';
 import { BUILTIN_TEMPLATES, NoteTemplate } from '../templates.js';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
@@ -36,7 +36,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
           <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <Sparkles className="w-4 h-4 text-brand-coral" />
+            <LayoutTemplate className="w-4 h-4 text-lne-accent" />
             <span className="font-serif text-lg font-normal">New Document from Template</span>
           </div>
           <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">

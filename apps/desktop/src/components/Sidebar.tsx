@@ -14,7 +14,7 @@ import {
   ChevronRight,
   FolderPlus,
   Hash,
-  Sparkles,
+  LayoutTemplate,
   AlertCircle,
   X
 } from 'lucide-react';
@@ -394,27 +394,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* FILES TAB */}
         {activeSidebarTab === 'files' && (
           <div>
-            <div className="flex items-center justify-between px-3.5 pb-2 text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
-              <span>EXPLORER</span>
+            <div className="flex items-center justify-between px-3.5 pb-2 text-[11px] font-medium text-lne-text-muted">
+              <span>Explorer</span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsTemplatesModalOpen(true)}
                   className="p-1 hover:text-lne-accent hover:bg-lne-elevated rounded-md transition-colors"
-                  title="New Note from Template"
+                  title="New note from template"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-brand-coral" />
+                  <LayoutTemplate className="w-3.5 h-3.5 text-lne-accent" />
                 </button>
                 <button
                   onClick={() => setNewFileInputPath('/')}
                   className="p-1 hover:text-lne-text hover:bg-lne-elevated rounded-md transition-colors"
-                  title="New Blank Note"
+                  title="New blank note"
                 >
                   <Plus className="w-3.5 h-3.5 text-lne-text-secondary" />
                 </button>
                 <button
                   onClick={() => setNewFolderNameInput('/')}
                   className="p-1 hover:text-lne-text hover:bg-lne-elevated rounded-md transition-colors"
-                  title="New Folder"
+                  title="New folder"
                 >
                   <FolderPlus className="w-3.5 h-3.5 text-lne-text-secondary" />
                 </button>
@@ -467,22 +467,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search notes or tag:systems..."
+                placeholder="Search notes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
-                className="w-full bg-lne-paper border border-lne-border focus:border-lne-accent rounded-xl px-3 py-2 text-xs text-lne-text outline-none pl-8 shadow-tactile-sm transition-colors"
+                className="w-full bg-lne-paper border border-lne-border focus:border-lne-accent rounded-lg px-3 py-1.5 text-xs text-lne-text outline-none pl-8 transition-colors"
               />
-              <Search className="w-3.5 h-3.5 text-lne-text-muted absolute left-2.5 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-lne-text-muted absolute left-2.5 top-2" />
             </div>
 
-            {/* Quick tag filter pills */}
+            {/* Quick tag filter chips */}
             <div className="flex flex-wrap gap-1.5">
               {['systems', 'math', 'guide'].map((quickTag) => (
                 <button
                   key={quickTag}
                   onClick={() => setSearchQuery(`tag:${quickTag}`)}
-                  className="px-2.5 py-1 rounded-full text-[10px] font-mono bg-brand-powder/40 hover:bg-brand-powder dark:bg-lne-elevated border border-lne-border/60 hover:border-lne-accent hover:text-lne-accent text-lne-text-secondary transition-all shadow-tactile-sm"
+                  className="px-2 py-0.5 rounded text-[11px] font-mono bg-lne-paper border border-lne-border hover:border-lne-accent hover:text-lne-accent text-lne-text-muted transition-colors"
                 >
                   #{quickTag}
                 </button>
@@ -491,12 +491,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Broken Links Alert */}
             {brokenLinks.length > 0 && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-300 shadow-tactile-sm">
-                <div className="flex items-center gap-1.5 font-semibold mb-1">
+              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300">
+                <div className="flex items-center gap-1.5 font-medium mb-1">
                   <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>{brokenLinks.length} Broken Link(s)</span>
+                  <span>{brokenLinks.length} broken link(s)</span>
                 </div>
-                <div className="text-[10px] text-amber-600/90 dark:text-amber-400/80 font-mono">
+                <div className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-mono">
                   {brokenLinks.map((b) => b.target).join(', ')}
                 </div>
               </div>
@@ -504,8 +504,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Search match count */}
             <div className="text-[11px] text-lne-text-muted font-mono flex items-center justify-between">
-              <span>{searchQuery ? `${searchResults.length} matches found` : 'Type to search across workspace'}</span>
-              {searchQuery && <span className="text-lne-accent font-semibold">BM25</span>}
+              <span>{searchQuery ? `${searchResults.length} matches found` : 'Type to search workspace'}</span>
+              {searchQuery && <span className="text-lne-accent font-medium">BM25</span>}
             </div>
 
             {/* Results list */}
@@ -514,13 +514,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div
                   key={`${r.path}-${r.line}-${i}`}
                   onClick={() => openFile(r.path)}
-                  className="p-2.5 rounded-xl bg-lne-surface border border-lne-border hover:border-lne-accent cursor-pointer transition-all shadow-tactile-sm group"
+                  className="p-2.5 rounded-lg bg-lne-surface border border-lne-border hover:border-lne-accent cursor-pointer transition-colors group"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-lne-accent mb-1">
                     <span className="truncate group-hover:underline">{r.title}</span>
                     <span className="text-[10px] font-mono text-lne-text-muted">Line {r.line}</span>
                   </div>
-                  <div className="text-[11px] text-lne-text-secondary line-clamp-2 font-mono bg-lne-paper p-1.5 rounded-lg border border-lne-border/50">
+                  <div className="text-[11px] text-lne-text-secondary line-clamp-2 font-mono bg-lne-paper p-1.5 rounded border border-lne-border/50">
                     {r.snippet}
                   </div>
                 </div>
@@ -532,8 +532,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* TAGS TAB */}
         {activeSidebarTab === 'tags' && (
           <div className="px-3.5 flex flex-col gap-1.5">
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-1 font-mono">
-              Taxonomy Index
+            <div className="text-[11px] font-medium text-lne-text-muted mb-1">
+              Taxonomy index
             </div>
             {tagTree.length > 0 ? (
               renderTagTree(tagTree)

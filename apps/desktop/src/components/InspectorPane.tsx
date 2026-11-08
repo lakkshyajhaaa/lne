@@ -88,8 +88,8 @@ export const InspectorPane: React.FC = () => {
         {/* OUTLINE TAB */}
         {activeTab === 'outline' && (
           <div>
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
-              <span>HEADINGS</span>
+            <div className="text-[11px] font-medium text-lne-text-muted mb-2 flex items-center justify-between">
+              <span>Headings</span>
               <span className="text-lne-accent">{activeDoc?.headings.length || 0}</span>
             </div>
             {activeDoc?.headings && activeDoc.headings.length > 0 ? (
@@ -104,7 +104,7 @@ export const InspectorPane: React.FC = () => {
                       }
                     }}
                     style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
-                    className="py-1.5 px-2 rounded-lg hover:bg-lne-elevated text-lne-text hover:text-lne-accent cursor-pointer truncate transition-all text-xs"
+                    className="py-1.5 px-2 rounded hover:bg-lne-elevated text-lne-text hover:text-lne-accent cursor-pointer truncate transition-colors text-xs"
                   >
                     {h.text}
                   </div>
@@ -119,8 +119,8 @@ export const InspectorPane: React.FC = () => {
         {/* BACKLINKS TAB */}
         {activeTab === 'backlinks' && (
           <div>
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
-              <span>INCOMING MENTIONS</span>
+            <div className="text-[11px] font-medium text-lne-text-muted mb-2 flex items-center justify-between">
+              <span>Incoming mentions</span>
               <span className="text-lne-accent">{backlinks.length}</span>
             </div>
             {backlinks.length > 0 ? (
@@ -129,13 +129,13 @@ export const InspectorPane: React.FC = () => {
                   <div
                     key={`${b.sourcePath}-${i}`}
                     onClick={() => openFile(b.sourcePath)}
-                    className="p-2.5 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-all shadow-tactile-sm group"
+                    className="p-2.5 rounded-lg bg-lne-paper border border-lne-border hover:border-lne-accent cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-1.5 text-lne-accent font-medium mb-1 truncate text-xs group-hover:underline">
                       <FileText className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{b.sourceTitle}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-lne-text-secondary bg-lne-surface p-2 rounded-lg border border-lne-border/60 line-clamp-2 leading-relaxed">
+                    <div className="text-[11px] font-mono text-lne-text-secondary bg-lne-surface p-2 rounded border border-lne-border/60 line-clamp-2 leading-relaxed">
                       {b.contextSnippet}
                     </div>
                   </div>
@@ -150,25 +150,25 @@ export const InspectorPane: React.FC = () => {
         {/* PROPERTIES TAB */}
         {activeTab === 'properties' && (
           <div className="flex flex-col gap-3.5">
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider font-mono">
-              METADATA PROPERTIES
+            <div className="text-[11px] font-medium text-lne-text-muted">
+              Document properties
             </div>
 
             {/* Title */}
-            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Document Title</span>
+            <div className="p-2.5 rounded-lg bg-lne-paper border border-lne-border">
+              <span className="text-lne-text-muted text-[10px] font-mono">Title</span>
               <div className="text-lne-text font-serif text-base mt-0.5">{activeDoc?.title}</div>
             </div>
 
             {/* Tags */}
-            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Taxonomy Tags</span>
+            <div className="p-2.5 rounded-lg bg-lne-paper border border-lne-border">
+              <span className="text-lne-text-muted text-[10px] font-mono">Tags</span>
               <div className="flex flex-wrap gap-1.5 mt-1.5">
                 {activeDoc?.tags && activeDoc.tags.length > 0 ? (
                   activeDoc.tags.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-sage-soft dark:bg-lne-elevated border border-brand-sage/40 text-emerald-800 dark:text-emerald-300 font-mono text-[10px]"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-lne-surface border border-lne-border text-lne-accent font-mono text-[10px]"
                     >
                       <Hash className="w-2.5 h-2.5" />
                       {t}
@@ -182,11 +182,11 @@ export const InspectorPane: React.FC = () => {
 
             {/* Aliases */}
             {activeDoc?.frontmatter.aliases && (
-              <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
-                <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Aliases</span>
+              <div className="p-2.5 rounded-lg bg-lne-paper border border-lne-border">
+                <span className="text-lne-text-muted text-[10px] font-mono">Aliases</span>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {activeDoc.frontmatter.aliases.map((a) => (
-                    <span key={a} className="px-2 py-0.5 rounded-md bg-lne-surface border border-lne-border text-lne-text-secondary font-mono text-[10px]">
+                    <span key={a} className="px-2 py-0.5 rounded bg-lne-surface border border-lne-border text-lne-text-secondary font-mono text-[10px]">
                       {a}
                     </span>
                   ))}
@@ -195,8 +195,8 @@ export const InspectorPane: React.FC = () => {
             )}
 
             {/* Storage Path */}
-            <div className="p-2.5 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
-              <span className="text-lne-text-muted text-[10px] uppercase font-mono tracking-wider">Storage Path</span>
+            <div className="p-2.5 rounded-lg bg-lne-paper border border-lne-border">
+              <span className="text-lne-text-muted text-[10px] font-mono">Path</span>
               <div className="font-mono text-[10px] text-lne-text-secondary break-all mt-1">
                 {activeDoc?.path}
               </div>

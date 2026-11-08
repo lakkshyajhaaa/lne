@@ -27,7 +27,7 @@ export const TabBar: React.FC = () => {
             <span className="truncate max-w-[150px] font-sans">{filename}</span>
 
             {isActive && isDirty && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-lemon animate-pulse" title="Unsaved changes" />
+              <span className="w-1.5 h-1.5 rounded-full bg-lne-accent shrink-0" title="Unsaved changes" />
             )}
 
             <button
