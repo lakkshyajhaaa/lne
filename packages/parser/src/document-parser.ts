@@ -4,6 +4,40 @@ import { extractWikilinks } from './wikilink.js';
 import { extractTags } from './tags.js';
 
 export function parseDocument(path: string, rawContent: string): ParsedDocument {
+  if (path.endsWith('.lnecanvas')) {
+    let title = path.split('/').filter(Boolean).pop()?.replace(/\.lnecanvas$/i, '') || 'Untitled Canvas';
+    const outlinks: string[] = [];
+    const tags: string[] = ['canvas'];
+    try {
+      const data = JSON.parse(rawContent);
+      if (data.metadata?.title) title = data.metadata.title;
+      if (Array.isArray(data.elements)) {
+        for (const el of data.elements) {
+          if (el.wikilink) outlinks.push(el.wikilink);
+          if (el.text) {
+            const matches = el.text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g);
+            for (const m of matches) outlinks.push(m[1].trim());
+          }
+        }
+      }
+    } catch {
+      // ignore JSON parse errors
+    }
+    return {
+      path,
+      title,
+      rawContent,
+      frontmatter: {
+        title,
+        tags,
+      },
+      body: '',
+      outlinks: Array.from(new Set(outlinks)),
+      tags,
+      headings: [],
+    };
+  }
+
   const { metadata, body } = parseFrontmatter(rawContent);
 
   const headings: HeadingItem[] = [];

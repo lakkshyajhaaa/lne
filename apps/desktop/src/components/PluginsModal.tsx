@@ -26,16 +26,16 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
           <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <Blocks className="w-4 h-4 text-brand-coral" />
-            <span className="font-serif text-lg font-normal">Plugins & Extension Registry</span>
+            <Blocks className="w-4 h-4 text-[#FF5B18]" />
+            <span className="font-sans text-base font-bold">Plugins & Extension Registry</span>
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">
+          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-full transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Description */}
-        <div className="px-6 py-3 bg-brand-butter-soft dark:bg-lne-elevated/40 border-b border-lne-border text-lne-text-secondary text-xs leading-relaxed font-sans">
+        <div className="px-6 py-3 bg-[#F5ECCC]/60 dark:bg-[#252522] border-b border-lne-border text-lne-text-secondary text-xs leading-relaxed font-sans">
           ln(e) extensions execute inside sandboxed security boundaries with declared capability permissions.
         </div>
 
@@ -44,17 +44,17 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
           {plugins.map((plugin: PluginManifest) => (
             <div
               key={plugin.id}
-              className={`p-4 rounded-xl border transition-all ${
+              className={`p-4 rounded-2xl border transition-all ${
                 plugin.enabled
-                  ? 'bg-lne-paper border-lne-border shadow-tactile-sm'
+                  ? 'bg-lne-paper border-lne-border shadow-xs'
                   : 'bg-lne-paper/40 border-lne-border/60 opacity-60'
               }`}
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
                   <div className="flex items-center gap-2 font-semibold text-lne-text">
-                    <span className="font-serif text-base font-normal">{plugin.name}</span>
-                    <span className="font-mono text-[10px] text-lne-text-muted px-1.5 py-0.5 rounded bg-lne-surface border border-lne-border">
+                    <span className="font-sans text-sm font-bold">{plugin.name}</span>
+                    <span className="font-mono text-[10px] text-lne-text-muted px-1.5 py-0.5 rounded-full bg-lne-surface border border-lne-border">
                       v{plugin.version}
                     </span>
                   </div>
@@ -63,10 +63,10 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
 
                 <button
                   onClick={() => handleToggle(plugin.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 shadow-tactile-sm ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 shadow-xs ${
                     plugin.enabled
-                      ? 'bg-brand-sage-soft border border-brand-sage/60 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-lne-surface border border-lne-border text-lne-text-muted hover:text-lne-text'
+                      ? 'bg-[#B6DD91]/30 border border-[#B6DD91] text-[#2E5516] dark:text-[#B6DD91]'
+                      : 'bg-white dark:bg-[#20201D] border border-lne-border text-lne-text-muted hover:text-lne-text'
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
@@ -77,12 +77,12 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
               {/* Permissions Tags */}
               <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-lne-border/60">
                 <span className="flex items-center gap-1 text-[10px] text-lne-text-muted font-mono">
-                  <Shield className="w-3 h-3 text-brand-coral" />
+                  <Shield className="w-3 h-3 text-[#FF5B18]" />
                   Permissions:
                 </span>
                 <div className="flex flex-wrap gap-1 font-mono text-[10px]">
                   {plugin.permissions.map((perm) => (
-                    <span key={perm} className="px-2 py-0.5 rounded-full bg-brand-powder/40 dark:bg-lne-elevated border border-lne-border/60 text-lne-text-secondary">
+                    <span key={perm} className="px-2 py-0.5 rounded-full bg-[#B8DDE0]/40 dark:bg-lne-elevated border border-lne-border/60 text-lne-text-secondary">
                       {perm}
                     </span>
                   ))}
@@ -96,7 +96,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
         <div className="flex items-center justify-end px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-all text-xs"
+            className="flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold shadow-sm transition-all text-xs"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Done</span>

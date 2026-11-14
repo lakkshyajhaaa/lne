@@ -1,6 +1,6 @@
 # ln(e)
 
-> **$\ln(e) = 1$**  
+> **ln(e)**  
 > *"Your knowledge. Your files. Your workspace."*
 
 [![CI](https://github.com/lne-workspace/ln-e/actions/workflows/ci.yml/badge.svg)](https://github.com/lne-workspace/ln-e)

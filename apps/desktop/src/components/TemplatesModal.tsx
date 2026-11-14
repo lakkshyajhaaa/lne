@@ -36,8 +36,8 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
           <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <LayoutTemplate className="w-4 h-4 text-lne-accent" />
-            <span className="font-serif text-lg font-normal">New Document from Template</span>
+            <LayoutTemplate className="w-4 h-4 text-[#FF5B18]" />
+            <span className="font-sans text-base font-bold">New Document from Template</span>
           </div>
           <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">
             <X className="w-4 h-4" />
@@ -77,8 +77,8 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1.5">
-                    <FileCode className={`w-4 h-4 ${selectedTemplate.id === tpl.id ? 'text-brand-coral' : 'text-lne-text-muted'}`} />
-                    <span className="font-serif text-base font-normal text-lne-text">{tpl.name}</span>
+                    <FileCode className={`w-4 h-4 ${selectedTemplate.id === tpl.id ? 'text-[#FF5B18]' : 'text-lne-text-muted'}`} />
+                    <span className="font-sans text-sm font-bold text-lne-text">{tpl.name}</span>
                   </div>
                   <p className="text-lne-text-secondary text-xs leading-relaxed line-clamp-2">
                     {tpl.description}
@@ -93,16 +93,16 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({ isOpen, onClose,
         <div className="flex items-center justify-between px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={onClose}
-            className="px-3.5 py-2 text-lne-text-secondary hover:text-lne-text rounded-lg transition-colors text-xs"
+            className="px-4 py-2 text-lne-text-secondary hover:text-lne-text rounded-full transition-colors text-xs font-semibold"
           >
             Cancel
           </button>
           <button
             onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white text-xs font-medium shadow-tactile-sm transition-all"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#171717] dark:bg-[#FFCA08] text-white dark:text-[#171717] text-xs font-bold shadow-sm hover:scale-105 active:scale-95 transition-all"
           >
             <span>Create Document</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
           </button>
         </div>
       </div>

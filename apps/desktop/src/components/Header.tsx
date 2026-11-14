@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Columns,
   Eye,
@@ -15,7 +15,11 @@ import {
   Archive,
   Blocks,
   Globe,
-  Menu
+  MoreHorizontal,
+  FileText,
+  List,
+  PanelLeft,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 import { Wordmark } from './brand/Wordmark.js';
@@ -38,18 +42,35 @@ export const Header: React.FC<HeaderProps> = ({
     gitStatus,
     isGitOpen,
     isTerminalOpen,
+    isInspectorOpen,
+    isSidebarOpen,
     setViewMode,
     setTheme,
     saveCurrentFile,
     exportDocument,
     setIsGitOpen,
     setIsTerminalOpen,
+    setIsInspectorOpen,
+    setIsSidebarOpen,
     setIsBackupModalOpen,
     setIsPluginsModalOpen,
   } = useWorkspace();
 
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [savedBadge, setSavedBadge] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const isCanvasFile = Boolean(activeFilePath?.endsWith('.lnecanvas'));
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close more menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSave = async () => {
     await saveCurrentFile();
@@ -57,46 +78,52 @@ export const Header: React.FC<HeaderProps> = ({
     setTimeout(() => setSavedBadge(false), 1500);
   };
 
-  return (
-    <header className="h-14 border-b border-lne-border bg-lne-surface/95 backdrop-blur-sm flex items-center justify-between px-3.5 text-sm select-none z-20 transition-colors duration-200">
-      {/* Brand & Breadcrumbs */}
-      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-        {/* Mobile Sidebar Hamburger */}
-        {onToggleMobileSidebar && (
-          <button
-            onClick={onToggleMobileSidebar}
-            className="md:hidden p-2 rounded-lg hover:bg-lne-elevated text-lne-text-secondary hover:text-lne-text transition-colors"
-            title="Toggle File Explorer"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-        )}
+  const currentDocTitle = activeDoc?.title || (activeFilePath ? activeFilePath.split('/').pop()?.replace(/\.md$/, '') : 'No document selected');
 
-        {/* Typographic Wordmark */}
+  return (
+    <header className="h-14 border-b border-[#171717]/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#1A1A18] flex items-center justify-between px-4 sm:px-6 select-none z-30 transition-colors duration-200">
+      {/* 1. Primary Group: Wordmark & Document Breadcrumb */}
+      <div className="flex items-center gap-3 min-w-0">
+        {/* Sidebar Toggle (Mobile Drawer & Desktop Collapse) */}
+        <button
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.innerWidth < 768 && onToggleMobileSidebar) {
+              onToggleMobileSidebar();
+            } else {
+              setIsSidebarOpen((prev) => !prev);
+            }
+          }}
+          className={`p-1.5 rounded-lg transition-colors ${
+            isSidebarOpen
+              ? 'text-[#171717] dark:text-[#FFCA08] hover:bg-[#F5ECCC] dark:hover:bg-white/10'
+              : 'text-[#171717]/50 dark:text-white/40 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
+          title={isSidebarOpen ? 'Collapse File Explorer (⌥B)' : 'Expand File Explorer (⌥B)'}
+        >
+          <PanelLeft className="w-4 h-4" />
+        </button>
+
         <Wordmark
           size="md"
-          showAnnotation
           onClick={onSwitchToWebsite}
           className="shrink-0 cursor-pointer"
         />
 
-        <div className="hidden sm:block h-4 w-px bg-lne-border mx-1" />
+        <div className="hidden sm:block h-3.5 w-px bg-[#171717]/15 dark:bg-white/15 mx-1" />
 
-        {/* Breadcrumbs */}
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-lne-text-secondary truncate font-mono">
-          <span className="text-lne-text-muted text-[11px]">
-            workspace
-          </span>
+        {/* Current Document Breadcrumb */}
+        <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#171717]/60 dark:text-[#F7F5F0]/60 truncate font-sans">
+          <span className="text-[11px] font-medium opacity-75">workspace</span>
           {activeFilePath && (
             <>
-              <ChevronRight className="w-3 h-3 text-lne-border-strong shrink-0" />
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-lne-paper border border-lne-border max-w-[160px] md:max-w-[240px]">
-                <span className="text-lne-text truncate text-xs font-sans">
-                  {activeDoc?.title || activeFilePath}
+              <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#F7F5F0] dark:bg-[#252522] border border-[#171717]/10 dark:border-white/10 max-w-[180px] md:max-w-[260px]">
+                <span className="text-[#171717] dark:text-[#F7F5F0] truncate font-semibold text-xs">
+                  {currentDocTitle}
                 </span>
                 {isDirty && (
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-lne-accent shrink-0"
+                    className="w-1.5 h-1.5 rounded-full bg-[#FF5B18] shrink-0"
                     title="Unsaved changes"
                   />
                 )}
@@ -106,190 +133,308 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Center View Controls: Quiet Segmented Switcher */}
-      <div className="flex items-center bg-lne-paper p-0.5 rounded-lg border border-lne-border text-xs">
-        <button
-          onClick={() => setViewMode('edit')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
-            viewMode === 'edit'
-              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
-              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
-          }`}
-          title="Editor only"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-xs">Editor</span>
-        </button>
-
-        <button
-          onClick={() => setViewMode('split')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
-            viewMode === 'split'
-              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
-              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
-          }`}
-          title="Split view"
-        >
-          <Columns className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-xs">Split</span>
-        </button>
-
+      {/* 2. Central Group: Calm Segmented Mode Switcher */}
+      <div className="flex items-center bg-[#F7F5F0] dark:bg-[#252522] p-1 rounded-full border border-[#171717]/10 dark:border-white/10 text-xs font-sans">
+        {/* Primary Reading Experience: Preview */}
         <button
           onClick={() => setViewMode('preview')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
             viewMode === 'preview'
-              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
-              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
           }`}
-          title="Live preview only"
+          title="Preview Mode (Rendered Reading View) — Ctrl+E / ⌥1"
         >
           <Eye className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-xs">Preview</span>
+          <span className="hidden sm:inline">Preview</span>
         </button>
 
+        {/* Focused Writing Canvas: Editor */}
+        <button
+          onClick={() => setViewMode('edit')}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
+            viewMode === 'edit'
+              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
+          title="Editor Mode (Markdown Source) — ⌥2"
+        >
+          <Edit3 className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Editor</span>
+        </button>
+
+        {/* Side-by-Side: Split (hidden on narrow screens where space makes it impractical) */}
+        <button
+          onClick={() => setViewMode('split')}
+          className={`hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
+            viewMode === 'split'
+              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
+          title="Split View (Side by Side) — ⌥3"
+        >
+          <Columns className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Split</span>
+        </button>
+
+        {/* Knowledge Topology: Graph */}
         <button
           onClick={() => setViewMode('graph')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors ${
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
             viewMode === 'graph'
-              ? 'bg-lne-surface text-lne-accent font-medium shadow-sm border border-lne-border/60'
-              : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
           }`}
-          title="Knowledge graph view"
+          title="Interactive Knowledge Graph — ⌥4"
         >
           <Network className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-xs">Graph</span>
+          <span className="hidden lg:inline">Graph</span>
         </button>
       </div>
 
-      {/* Right Controls: Save, Export, Git, Terminal, Modals, Theme */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        {/* Save button: Tactile coral button */}
+      {/* 3. Secondary Group: Intelligent Tool Hierarchy */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        {/* Tier 1 Primary Action: Save Button (prominent when dirty) */}
         <button
           onClick={handleSave}
           disabled={!isDirty && !savedBadge}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 border ${
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-150 border ${
             savedBadge
-              ? 'bg-brand-sage-soft border-brand-sage text-emerald-800 dark:text-emerald-300'
+              ? 'bg-[#B6DD91]/30 border-[#B6DD91] text-[#2E5516] dark:text-[#B6DD91]'
               : isDirty
-              ? 'bg-lne-accent border-lne-accent text-white hover:bg-lne-accent-hover shadow-tactile-sm active:scale-95'
-              : 'bg-lne-paper border-lne-border text-lne-text-muted cursor-not-allowed opacity-60'
+              ? 'bg-[#FF5B18] border-[#FF5B18] text-white hover:bg-[#E04B0E] shadow-sm hover:scale-102 active:scale-98'
+              : 'bg-[#F7F5F0] dark:bg-[#252522] border-[#171717]/10 dark:border-white/10 text-[#171717]/40 dark:text-white/30 cursor-not-allowed'
           }`}
-          title="Save file (Ctrl+S)"
+          title="Save Document (Ctrl+S)"
         >
-          {savedBadge ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+          {savedBadge ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Save className="w-3.5 h-3.5" />}
           <span className="hidden sm:inline">{savedBadge ? 'Saved' : 'Save'}</span>
         </button>
 
-        {/* Export dropdown */}
-        <div className="relative">
+        {/* Tier 2 Contextual Tools Cluster (Outline • Git • Terminal) */}
+        <div className="flex items-center bg-[#F7F5F0] dark:bg-[#252522] p-1 rounded-full border border-[#171717]/10 dark:border-white/10 text-xs font-sans">
+          {viewMode !== 'graph' && (
+            <button
+              onClick={() => setIsInspectorOpen((prev) => !prev)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all ${
+                isInspectorOpen
+                  ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-xs'
+                  : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
+              title="Toggle Outline & Backlinks (⌥O)"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Outline</span>
+            </button>
+          )}
+
           <button
-            onClick={() => setExportMenuOpen(!exportMenuOpen)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-lne-paper border border-lne-border text-lne-text hover:bg-lne-elevated transition-colors shadow-tactile-sm"
-            title="Export Document"
+            onClick={() => setIsGitOpen((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all ${
+              isGitOpen
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-xs'
+                : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="Toggle Git Panel"
           >
-            <Download className="w-3.5 h-3.5 text-lne-text-secondary" />
-            <span className="hidden sm:inline">Export</span>
+            <GitBranch className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline text-[11px] font-mono">{gitStatus?.currentBranch || 'main'}</span>
+            {gitStatus?.files && gitStatus.files.length > 0 && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5B18]" />
+            )}
           </button>
 
-          {exportMenuOpen && (
-            <div className="absolute right-0 mt-2 w-48 bg-lne-surface border border-lne-border rounded-xl shadow-tactile-lg p-1.5 z-50 text-xs font-mono">
+          <button
+            onClick={() => setIsTerminalOpen((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all ${
+              isTerminalOpen
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-xs'
+                : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="Toggle Terminal Panel (Ctrl+`)"
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Terminal</span>
+          </button>
+        </div>
+
+        {/* Overflow Menu: Export, Backups, Plugins, Website */}
+        <div className="relative" ref={moreMenuRef}>
+          <button
+            onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+            className="w-8 h-8 rounded-full border border-[#171717]/10 dark:border-white/10 bg-[#F7F5F0] dark:bg-[#252522] text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white flex items-center justify-center transition-colors"
+            title="More workspace tools"
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+
+          {moreMenuOpen && (
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border-2 border-[#171717]/10 dark:border-white/10 shadow-2xl p-2 z-50 text-xs font-sans">
+              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#171717]/40 dark:text-white/40">
+                {isCanvasFile ? 'Export Canvas' : 'Export'}
+              </div>
+
+              {/* Save as Image */}
               <button
                 onClick={() => {
-                  exportDocument('html');
-                  setExportMenuOpen(false);
+                  exportDocument('png');
+                  setMoreMenuOpen(false);
                 }}
-                className="w-full text-left px-3 py-2 rounded-lg text-lne-text hover:bg-brand-powder-soft dark:hover:bg-lne-elevated hover:text-lne-accent transition-colors flex items-center justify-between"
+                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                title="Save as PNG image"
               >
-                <span>Export as HTML</span>
-                <span className="text-[10px] text-lne-text-muted font-sans">Standalone</span>
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-3.5 h-3.5 text-[#FFCA08]" />
+                  <span>Save as Image</span>
+                </div>
+                <span className="text-[10px] text-[#FFCA08] font-mono">{isCanvasFile ? 'PNG 2x' : 'PNG'}</span>
+              </button>
+
+              {/* Save as PDF */}
+              <button
+                onClick={() => {
+                  exportDocument('pdf');
+                  setMoreMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                title="Export document to PDF"
+              >
+                <div className="flex items-center gap-2">
+                  <FileText className="w-3.5 h-3.5 text-[#E53935]" />
+                  <span>Save as PDF</span>
+                </div>
+                <span className="text-[10px] text-[#E53935] font-mono">PDF</span>
+              </button>
+
+              {isCanvasFile ? (
+                <>
+                  <button
+                    onClick={() => {
+                      exportDocument('svg');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                    title="Save as SVG vector"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#FF5B18]" />
+                      <span>Save as SVG</span>
+                    </div>
+                    <span className="text-[10px] text-[#FF5B18] font-mono">Vector</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      exportDocument('jpg');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                    title="Save as JPEG image"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#2E7D32]" />
+                      <span>Save as JPG</span>
+                    </div>
+                    <span className="text-[10px] text-[#2E7D32] font-mono">Compact</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      exportDocument('webp');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                    title="Save as WebP modern image"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#1976D2]" />
+                      <span>Save as WebP</span>
+                    </div>
+                    <span className="text-[10px] text-[#1976D2] font-mono">Modern</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      exportDocument('html');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#FF5B18]" />
+                      <span>Export HTML</span>
+                    </div>
+                    <span className="text-[10px] text-[#171717]/40 dark:text-white/40">Standalone</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      exportDocument('md');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-3.5 h-3.5 text-[#FF5B18]" />
+                      <span>Export Markdown</span>
+                    </div>
+                    <span className="text-[10px] text-[#171717]/40 dark:text-white/40">Raw .md</span>
+                  </button>
+                </>
+              )}
+
+              <div className="my-1.5 h-px bg-[#171717]/10 dark:border-white/10" />
+
+              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#171717]/40 dark:text-white/40">
+                Workspace
+              </div>
+              <button
+                onClick={() => {
+                  setIsBackupModalOpen(true);
+                  setMoreMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5 text-[#B6DD91]" />
+                <span>Backups & Snapshots</span>
               </button>
               <button
                 onClick={() => {
-                  exportDocument('md');
-                  setExportMenuOpen(false);
+                  setIsPluginsModalOpen(true);
+                  setMoreMenuOpen(false);
                 }}
-                className="w-full text-left px-3 py-2 rounded-lg text-lne-text hover:bg-brand-powder-soft dark:hover:bg-lne-elevated hover:text-lne-accent transition-colors flex items-center justify-between"
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[#171717] dark:text-white hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
               >
-                <span>Export as Markdown</span>
-                <span className="text-[10px] text-lne-text-muted font-sans">Raw .md</span>
+                <Blocks className="w-3.5 h-3.5 text-[#B8DDE0]" />
+                <span>Sandboxed Plugins</span>
               </button>
+
+              {onSwitchToWebsite && (
+                <>
+                  <div className="my-1.5 h-px bg-[#171717]/10 dark:border-white/10" />
+                  <button
+                    onClick={() => {
+                      onSwitchToWebsite();
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[#FF5B18] font-semibold hover:bg-[#F5ECCC] dark:hover:bg-white/10 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>Return to Website</span>
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
 
-        <div className="hidden sm:block h-4 w-px bg-lne-border mx-0.5" />
-
-        {/* Git toggle */}
-        <button
-          onClick={() => setIsGitOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition-all ${
-            isGitOpen
-              ? 'bg-brand-coral-soft border-lne-accent text-lne-accent font-semibold shadow-tactile-sm'
-              : 'bg-lne-paper border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
-          }`}
-          title="Toggle Git Panel"
-        >
-          <GitBranch className="w-3.5 h-3.5" />
-          <span className="hidden md:inline font-mono text-[11px]">{gitStatus?.currentBranch || 'main'}</span>
-          {gitStatus?.files && gitStatus.files.length > 0 && (
-            <span className="w-1.5 h-1.5 rounded-full bg-lne-accent" />
-          )}
-        </button>
-
-        {/* Terminal toggle */}
-        <button
-          onClick={() => setIsTerminalOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition-all ${
-            isTerminalOpen
-              ? 'bg-brand-coral-soft border-lne-accent text-lne-accent font-semibold shadow-tactile-sm'
-              : 'bg-lne-paper border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated'
-          }`}
-          title="Toggle Terminal Panel"
-        >
-          <Terminal className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">Terminal</span>
-        </button>
-
-        {/* Backups */}
-        <button
-          onClick={() => setIsBackupModalOpen(true)}
-          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-lne-paper border border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated transition-colors"
-          title="Workspace Backups & Snapshots"
-        >
-          <Archive className="w-3.5 h-3.5" />
-          <span>Backups</span>
-        </button>
-
-        {/* Plugins */}
-        <button
-          onClick={() => setIsPluginsModalOpen(true)}
-          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-lne-paper border border-lne-border text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated transition-colors"
-          title="Sandboxed Plugins & Extensions"
-        >
-          <Blocks className="w-3.5 h-3.5" />
-          <span>Plugins</span>
-        </button>
-
-        {/* Theme toggle */}
+        {/* Theme Toggle Button */}
         <button
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="p-2 rounded-lg border border-lne-border bg-lne-paper hover:bg-lne-elevated text-lne-text-secondary hover:text-lne-text transition-colors shadow-tactile-sm"
+          className="w-8 h-8 rounded-full border border-[#171717]/10 dark:border-white/10 bg-[#F7F5F0] dark:bg-[#252522] text-[#171717] dark:text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
           title={`Switch to ${theme === 'dark' ? 'Paper (Light)' : 'Ink (Dark)'} Theme`}
         >
-          {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-brand-lemon" /> : <Moon className="w-3.5 h-3.5 text-lne-accent" />}
+          {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FFCA08]" /> : <Moon className="w-3.5 h-3.5 text-[#171717]" />}
         </button>
-
-        {/* Switch back to Website */}
-        {onSwitchToWebsite && (
-          <button
-            onClick={onSwitchToWebsite}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border border-lne-border bg-lne-paper hover:bg-lne-elevated text-lne-accent hover:border-lne-accent transition-colors shadow-tactile-sm"
-            title="Return to ln(e) Website"
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline font-mono">Website</span>
-          </button>
-        )}
       </div>
     </header>
   );

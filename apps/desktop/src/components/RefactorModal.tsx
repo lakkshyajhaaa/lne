@@ -25,37 +25,37 @@ export const RefactorModal: React.FC<RefactorModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
           <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <RefreshCw className="w-4 h-4 text-brand-coral" />
-            <span className="font-serif text-lg font-normal">Refactor Wikilinks Across Workspace</span>
+            <RefreshCw className="w-4 h-4 text-[#FF5B18]" />
+            <span className="font-sans text-base font-bold">Refactor Wikilinks Across Workspace</span>
           </div>
-          <button onClick={onCancel} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">
+          <button onClick={onCancel} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-full transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-6 flex flex-col gap-4 bg-lne-surface">
-          <div className="p-3.5 rounded-xl bg-brand-butter-soft dark:bg-brand-coral-soft/20 border border-brand-butter-deep dark:border-brand-coral/30 flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-[#FFCA08]/15 border border-[#FFCA08]/30 flex items-start gap-3">
+            <AlertTriangle className="w-4 h-4 text-[#FF5B18] shrink-0 mt-0.5" />
             <div className="text-lne-text-secondary leading-relaxed font-sans text-xs">
-              Renaming <strong className="text-lne-text font-semibold">"{preview.oldTitle}"</strong> to{' '}
-              <strong className="text-brand-coral font-semibold">"{preview.newTitle}"</strong> will update{' '}
-              <span className="font-semibold text-emerald-700 dark:text-emerald-300">{preview.totalOccurrences} wikilink(s)</span> across{' '}
-              <span className="font-semibold text-lne-text">{preview.affectedFiles.length} note(s)</span>.
+              Renaming <strong className="text-lne-text font-bold">"{preview.oldTitle}"</strong> to{' '}
+              <strong className="text-[#FF5B18] font-bold">"{preview.newTitle}"</strong> will update{' '}
+              <span className="font-bold text-emerald-700 dark:text-emerald-300">{preview.totalOccurrences} wikilink(s)</span> across{' '}
+              <span className="font-bold text-lne-text">{preview.affectedFiles.length} note(s)</span>.
             </div>
           </div>
 
           {/* List of Affected Files and Changes */}
           <div className="flex flex-col gap-2.5 max-h-60 overflow-y-auto pr-1">
             {preview.affectedFiles.map((file) => (
-              <div key={file.filePath} className="p-3 rounded-xl bg-lne-paper border border-lne-border shadow-tactile-sm">
+              <div key={file.filePath} className="p-3 rounded-2xl bg-lne-paper border border-lne-border shadow-xs">
                 <div className="flex items-center gap-2 text-lne-text font-mono text-[11px] font-medium mb-2">
-                  <FileText className="w-3.5 h-3.5 text-brand-coral" />
+                  <FileText className="w-3.5 h-3.5 text-[#FF5B18]" />
                   <span>{file.filePath}</span>
                 </div>
                 <div className="space-y-1.5">
                   {file.replacements.map((r, idx) => (
-                    <div key={idx} className="font-mono text-[11px] bg-lne-surface p-2 rounded-lg border border-lne-border/60">
+                    <div key={idx} className="font-mono text-[11px] bg-lne-surface p-2 rounded-xl border border-lne-border/60">
                       <div className="text-lne-text-muted mb-0.5 text-[10px]">Line {r.line}:</div>
                       <div className="text-rose-600 line-through truncate">{r.oldRaw}</div>
                       <div className="text-emerald-700 dark:text-emerald-300 font-semibold truncate">{r.newRaw}</div>
@@ -68,10 +68,10 @@ export const RefactorModal: React.FC<RefactorModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-mono">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 text-lne-text-secondary hover:text-lne-text rounded-lg transition-colors font-sans"
+            className="px-3.5 py-1.5 text-lne-text-secondary hover:text-lne-text rounded-full transition-colors text-xs font-semibold"
           >
             Cancel
           </button>
@@ -79,7 +79,7 @@ export const RefactorModal: React.FC<RefactorModalProps> = ({
           <div className="flex items-center gap-2.5">
             <button
               onClick={onSkipRefactor}
-              className="px-3.5 py-2 rounded-xl bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text transition-all shadow-tactile-sm font-sans"
+              className="px-4 py-2 rounded-full bg-white dark:bg-[#20201D] hover:bg-lne-elevated border border-lne-border text-lne-text font-semibold transition-all shadow-xs text-xs"
               title="Rename note only, leave existing references as-is"
             >
               Rename File Only
@@ -87,7 +87,7 @@ export const RefactorModal: React.FC<RefactorModalProps> = ({
 
             <button
               onClick={onConfirmRefactor}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-all font-sans"
+              className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold shadow-sm transition-all text-xs"
             >
               <span>Update All Links</span>
               <ArrowRight className="w-3.5 h-3.5" />

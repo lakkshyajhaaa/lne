@@ -68,24 +68,24 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
           <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <Archive className="w-4 h-4 text-brand-coral" />
-            <span className="font-serif text-lg font-normal">Workspace Snapshots & Backups</span>
+            <Archive className="w-4 h-4 text-[#FF5B18]" />
+            <span className="font-sans text-base font-bold">Workspace Snapshots & Backups</span>
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-lg transition-colors">
+          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-full transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-6 flex flex-col gap-4 bg-lne-surface">
-          <div className="flex items-center justify-between gap-4 p-3.5 bg-lne-paper rounded-xl border border-lne-border">
+          <div className="flex items-center justify-between gap-4 p-3.5 bg-lne-paper rounded-2xl border border-lne-border">
             <span className="text-lne-text-secondary text-xs leading-relaxed font-sans">
-              Snapshots are stored as JSON archive snapshots in <code className="text-brand-coral font-mono text-[11px]">.lne/backups</code>.
+              Snapshots are saved as clean JSON archives in <code className="text-[#FF5B18] font-mono text-[11px]">.lne/backups</code>.
             </span>
             <button
               onClick={handleCreateBackup}
               disabled={isProcessing}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white font-medium transition-all shrink-0 shadow-tactile-sm"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold transition-all shrink-0 shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Snapshot</span>
@@ -93,24 +93,24 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
           </div>
 
           {feedback && (
-            <div className="p-3 rounded-xl bg-brand-powder/40 dark:bg-lne-elevated border border-lne-border text-brand-coral font-mono text-xs shadow-tactile-sm">
+            <div className="p-3 rounded-2xl bg-[#B8DDE0]/30 border border-[#B8DDE0] text-[#194C52] dark:text-[#B8DDE0] font-sans text-xs shadow-xs">
               {feedback}
             </div>
           )}
 
           {/* Backup List */}
           <div className="flex flex-col gap-2.5 max-h-60 overflow-y-auto pr-1">
-            <div className="text-[11px] font-semibold text-lne-text-muted uppercase tracking-wider mb-0.5 font-mono">
+            <div className="text-[11px] font-bold text-lne-text-muted uppercase tracking-wider mb-0.5 font-sans">
               Available Snapshots ({backups.length})
             </div>
             {backups.length > 0 ? (
               backups.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3.5 rounded-xl bg-lne-paper border border-lne-border flex items-center justify-between gap-3 shadow-tactile-sm"
+                  className="p-3.5 rounded-2xl bg-lne-paper border border-lne-border flex items-center justify-between gap-3 shadow-xs"
                 >
                   <div>
-                    <div className="font-semibold text-lne-text text-xs font-sans">
+                    <div className="font-bold text-lne-text text-xs font-sans">
                       Snapshot {new Date(b.timestamp).toLocaleString()}
                     </div>
                     <div className="text-[11px] font-mono text-lne-text-muted mt-0.5">
@@ -121,10 +121,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                   <button
                     onClick={() => handleRestore(b.filePath)}
                     disabled={isProcessing}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lne-surface hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-all shadow-tactile-sm text-xs"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#20201D] hover:bg-lne-elevated border border-lne-border text-lne-text font-bold transition-all shadow-xs text-xs"
                     title="Restore workspace from this backup"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-brand-coral" />
+                    <RotateCcw className="w-3.5 h-3.5 text-[#FF5B18]" />
                     <span>Restore</span>
                   </button>
                 </div>
@@ -139,7 +139,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
         <div className="flex items-center justify-end px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-all text-xs"
+            className="flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold shadow-sm transition-all text-xs"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Done</span>

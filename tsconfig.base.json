@@ -21,7 +21,8 @@
       "@lne/renderer": ["packages/renderer/src/index.ts"],
       "@lne/search": ["packages/search/src/index.ts"],
       "@lne/graph": ["packages/graph/src/index.ts"],
-      "@lne/git-adapter": ["packages/git-adapter/src/index.ts"]
+      "@lne/git-adapter": ["packages/git-adapter/src/index.ts"],
+      "@lne/canvas": ["packages/canvas/src/index.ts"]
     }
   }
 }

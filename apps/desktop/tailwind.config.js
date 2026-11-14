@@ -9,12 +9,26 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['"Instrument Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Manrope"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
+        // Playful Precision Core Palette
+        precision: {
+          ink: '#171717',
+          cream: '#F5ECCC',
+          yellow: '#FFCA08',
+          coral: '#F47B58',
+          green: '#B6DD91',
+          blue: '#B8DDE0',
+          orange: '#FF5B18',
+          paper: '#F7F5F0',
+          white: '#FFFFFF',
+          muted: '#737373',
+          border: 'rgba(23, 23, 23, 0.08)',
+          'border-strong': '#171717',
+        },
         lne: {
           paper: 'var(--bg-paper)',
           surface: 'var(--surface)',
@@ -28,38 +42,43 @@ export default {
           'accent-hover': 'var(--accent-hover)',
           'accent-soft': 'var(--accent-soft)',
         },
-        // Playful Intellectualism Palette
+        // Playful Precision Brand Palette
         brand: {
           butter: {
-            DEFAULT: '#F5EBCB',
+            DEFAULT: '#F5ECCC',
             soft: '#FAF5E3',
             deep: '#ECDDB0',
           },
           paper: {
-            DEFAULT: '#F8F6EF',
+            DEFAULT: '#F7F5F0',
             pure: '#FFFFFF',
-            warm: '#F4F1E6',
+            warm: '#F5ECCC',
           },
           coral: {
-            DEFAULT: '#F07858',
-            hover: '#DF6442',
+            DEFAULT: '#F47B58',
+            hover: '#E06542',
             soft: '#FDEEEA',
             glow: '#F99F87',
           },
           lemon: {
-            DEFAULT: '#E9D95A',
-            soft: '#FAF5CF',
-            deep: '#D6C33B',
+            DEFAULT: '#FFCA08',
+            soft: '#FFF6D1',
+            deep: '#E5B507',
           },
           sage: {
-            DEFAULT: '#A8CE83',
+            DEFAULT: '#B6DD91',
             soft: '#EEF6E6',
-            deep: '#8FB867',
+            deep: '#9EC976',
           },
           powder: {
-            DEFAULT: '#D9E2F2',
-            soft: '#F0F4FA',
-            deep: '#BDCDE6',
+            DEFAULT: '#B8DDE0',
+            soft: '#F0F7F8',
+            deep: '#98C9CC',
+          },
+          orange: {
+            DEFAULT: '#FF5B18',
+            soft: '#FFF0EA',
+            deep: '#E04B0E',
           },
           rose: {
             DEFAULT: '#E8B8B5',
@@ -67,7 +86,7 @@ export default {
             deep: '#D49995',
           },
           ink: {
-            DEFAULT: '#171715',
+            DEFAULT: '#171717',
             soft: '#252522',
             elevated: '#2E2E2A',
           },

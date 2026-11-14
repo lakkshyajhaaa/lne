@@ -18,7 +18,7 @@ Commands:
   help                           Show this help menu
 
 Version:
-  0.1.0 (ln(e) = 1)
+  0.1.0 (ln(e))
 `);
 }
 

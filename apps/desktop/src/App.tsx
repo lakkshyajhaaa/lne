@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, LayoutTemplate, Network, Command } from 'lucide-react';
+import { Plus, LayoutTemplate, Network, Command, PenTool } from 'lucide-react';
 import { useWorkspace } from './context/WorkspaceContext.js';
 import { Header } from './components/Header.js';
 import { Sidebar } from './components/Sidebar.js';
 import { TabBar } from './components/TabBar.js';
 import { EditorPane } from './components/EditorPane.js';
 import { PreviewPane } from './components/PreviewPane.js';
+import { SplitView } from './components/SplitView.js';
+import { CanvasWorkspace } from './components/canvas/CanvasWorkspace.js';
 import { InspectorPane } from './components/InspectorPane.js';
 import { BottomPanel } from './components/BottomPanel.js';
 import { GraphView } from './components/GraphView.js';
@@ -83,6 +85,8 @@ export const AppContent: React.FC = () => {
     setCurrentView('website');
   };
 
+  const isCanvasFile = Boolean(activeFilePath?.endsWith('.lnecanvas'));
+
   if (currentView === 'website') {
     return (
       <WebsiteView
@@ -134,7 +138,7 @@ export const AppContent: React.FC = () => {
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-lne-surface overflow-y-auto">
                 <div className="max-w-md flex flex-col items-center">
                   <div className="mb-6">
-                    <Wordmark size="xl" showAnnotation />
+                    <Wordmark size="xl" />
                   </div>
 
                   <h2 className="font-serif text-3xl font-normal text-lne-text mb-2">
@@ -145,30 +149,43 @@ export const AppContent: React.FC = () => {
                   </p>
 
                   {/* Quick Action Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-8">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mb-8">
                     <button
                       onClick={() => createFile('/', 'Untitled Note.md')}
-                      className="p-4 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent text-left transition-colors group"
+                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
                     >
-                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-lne-accent mb-1">
-                        <Plus className="w-4 h-4 text-lne-accent" />
+                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
+                        <Plus className="w-4 h-4 text-[#FF5B18]" />
                         <span>New note</span>
                       </div>
                       <p className="text-[11px] text-lne-text-secondary">
-                        Start writing immediately in plain CommonMark.
+                        Start writing in plain CommonMark.
+                      </p>
+                    </button>
+
+                    <button
+                      onClick={() => createFile('/', 'Untitled Canvas.lnecanvas')}
+                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
+                    >
+                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
+                        <PenTool className="w-4 h-4 text-[#FF5B18]" />
+                        <span>New canvas</span>
+                      </div>
+                      <p className="text-[11px] text-lne-text-secondary">
+                        Visual thinking & vector canvas.
                       </p>
                     </button>
 
                     <button
                       onClick={() => setIsTemplatesModalOpen(true)}
-                      className="p-4 rounded-xl bg-lne-paper border border-lne-border hover:border-lne-accent text-left transition-colors group"
+                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
                     >
-                      <div className="flex items-center gap-2 font-medium text-xs text-lne-text group-hover:text-lne-accent mb-1">
-                        <LayoutTemplate className="w-4 h-4 text-lne-accent" />
+                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
+                        <LayoutTemplate className="w-4 h-4 text-[#FF5B18]" />
                         <span>From template</span>
                       </div>
                       <p className="text-[11px] text-lne-text-secondary">
-                        Tech spec, lecture note, or dev log.
+                        Tech spec or lecture note.
                       </p>
                     </button>
                   </div>
@@ -190,11 +207,14 @@ export const AppContent: React.FC = () => {
                   </div>
                 </div>
               </div>
+            ) : isCanvasFile ? (
+              <CanvasWorkspace />
+            ) : viewMode === 'split' ? (
+              <SplitView />
+            ) : viewMode === 'edit' ? (
+              <EditorPane />
             ) : (
-              <>
-                {(viewMode === 'edit' || viewMode === 'split') && <EditorPane />}
-                {(viewMode === 'preview' || viewMode === 'split') && <PreviewPane />}
-              </>
+              <PreviewPane />
             )}
           </div>
 
@@ -203,7 +223,7 @@ export const AppContent: React.FC = () => {
         </main>
 
         {/* Right Inspector Sidebar (Outline, Backlinks, Frontmatter properties) */}
-        {viewMode !== 'graph' && (
+        {viewMode !== 'graph' && !isCanvasFile && (
           <div className="hidden lg:flex shrink-0">
             <InspectorPane />
           </div>

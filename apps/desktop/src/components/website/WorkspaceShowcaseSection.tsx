@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import {
-  Eye,
+  FileCode,
   Network,
   GitBranch,
   Columns,
   Calculator,
   ArrowRight,
-  FolderTree,
-  Hash,
-  FileCode2
+  CheckCircle,
 } from 'lucide-react';
+import { renderMath } from '@lne/renderer';
 
 interface WorkspaceShowcaseSectionProps {
   onLaunchWorkspace: () => void;
@@ -33,371 +32,278 @@ Invariants:
   );
 
   return (
-    <section id="showcase" className="py-24 sm:py-32 border-b border-lne-border bg-lne-paper px-4 sm:px-6 lg:px-8">
+    <section id="features" className="py-20 sm:py-28 border-b border-[#171717]/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#1A1A18] px-6 lg:px-10 transition-colors duration-200">
       <div className="max-w-7xl mx-auto">
-        {/* Monograph Folio Header */}
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between border-b border-lne-border pb-3 mb-16 gap-2 font-mono text-xs">
-          <div className="flex items-center gap-3">
-            <span className="text-lne-accent font-semibold tracking-wider">[SECTION § 04]</span>
-            <span className="text-lne-border-strong">•</span>
-            <span className="text-lne-text uppercase">The Working Instrument</span>
-          </div>
-          <div className="text-lne-text-muted text-[11px] tracking-widest uppercase">
-            LIVE 1:1 INTERACTIVE SPECIMEN
-          </div>
-        </div>
-
-        {/* Section Headline */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-8">
-          <div className="max-w-3xl">
-            <h2 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal text-lne-text leading-[0.98] tracking-tight mb-4">
-              An instrument <br />
-              <span className="italic text-lne-accent">for rigorous thinking.</span>
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F5ECCC] dark:bg-[#252522] border border-[#171717]/10 dark:border-white/10 text-xs font-semibold text-[#171717] dark:text-[#F5ECCC] mb-4">
+              <span className="w-2 h-2 rounded-full bg-[#B6DD91]" />
+              <span>Interactive Feature Showcase</span>
+            </div>
+            <h2 className="font-sans text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-[#F7F5F0] tracking-tight leading-tight">
+              An instrument built for serious thinking.
             </h2>
-            <p className="text-sm sm:text-base text-lne-text-secondary font-light leading-relaxed">
-              Obsidian's knowledge graph. VS Code's precision editor. GitHub Desktop's versioning.
-              Combined into one quiet, local-first environment without simulated mockups. Test live below.
-            </p>
           </div>
 
-          <button
-            onClick={onLaunchWorkspace}
-            className="self-start lg:self-auto flex items-center gap-2.5 px-6 py-3.5 bg-lne-accent hover:bg-lne-accent-hover text-white font-mono text-xs tracking-wider uppercase transition-colors"
-          >
-            <span>Launch Desktop Workspace</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <p className="max-w-md text-base text-[#171717]/70 dark:text-[#F7F5F0]/70 font-medium">
+            CodeMirror 6 precision editing, real-time math, dynamic Mermaid diagrams, and bi-directional graph navigation — all fully integrated.
+          </p>
         </div>
 
-        {/* Architectural Register Tabs */}
-        <div className="flex items-stretch border-t border-l border-r border-lne-border bg-lne-surface font-mono text-xs overflow-x-auto">
-          <button
-            onClick={() => setActiveTab('editor')}
-            className={`flex items-center gap-2 px-5 py-3 border-r border-lne-border transition-colors whitespace-nowrap ${
-              activeTab === 'editor'
-                ? 'bg-lne-paper text-lne-accent font-semibold border-b-2 border-b-lne-accent'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
-            }`}
-          >
-            <Columns className="w-3.5 h-3.5" />
-            <span>[01. SPLIT DRAFT]</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('math')}
-            className={`flex items-center gap-2 px-5 py-3 border-r border-lne-border transition-colors whitespace-nowrap ${
-              activeTab === 'math'
-                ? 'bg-lne-paper text-lne-accent font-semibold border-b-2 border-b-lne-accent'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
-            }`}
-          >
-            <Calculator className="w-3.5 h-3.5" />
-            <span>[02. FORMAL MATH]</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('diagrams')}
-            className={`flex items-center gap-2 px-5 py-3 border-r border-lne-border transition-colors whitespace-nowrap ${
-              activeTab === 'diagrams'
-                ? 'bg-lne-paper text-lne-accent font-semibold border-b-2 border-b-lne-accent'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>[03. SCHEMATIC MERMAID]</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('graph')}
-            className={`flex items-center gap-2 px-5 py-3 border-r border-lne-border transition-colors whitespace-nowrap ${
-              activeTab === 'graph'
-                ? 'bg-lne-paper text-lne-accent font-semibold border-b-2 border-b-lne-accent'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
-            }`}
-          >
-            <Network className="w-3.5 h-3.5" />
-            <span>[04. KNOWLEDGE TOPOLOGY]</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('git')}
-            className={`flex items-center gap-2 px-5 py-3 border-r border-lne-border transition-colors whitespace-nowrap ${
-              activeTab === 'git'
-                ? 'bg-lne-paper text-lne-accent font-semibold border-b-2 border-b-lne-accent'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-paper/50'
-            }`}
-          >
-            <GitBranch className="w-3.5 h-3.5" />
-            <span>[05. GIT REVISION]</span>
-          </button>
-        </div>
-
-        {/* Live Working Specimen Desk */}
-        <div className="border border-lne-border bg-lne-surface flex flex-col h-[560px]">
-          {/* Specimen Folio Bar */}
-          <div className="h-9 px-4 border-b border-lne-border bg-lne-paper/80 flex items-center justify-between text-[11px] font-mono">
-            <div className="flex items-center gap-3">
-              <span className="text-lne-accent font-semibold">ln(e) SPECIMEN 04</span>
-              <span className="text-lne-border-strong">•</span>
-              <span className="text-lne-text">notes/distributed-consensus.md</span>
+        {/* Feature Specimen Container */}
+        <div className="rounded-3xl border-2 border-[#171717] dark:border-white/20 bg-[#F7F5F0] dark:bg-[#1E1E1C] shadow-xl overflow-hidden">
+          {/* Top Bar with Tactile Tabs */}
+          <div className="px-6 py-4 bg-[#F5ECCC] dark:bg-[#262624] border-b-2 border-[#171717] dark:border-white/20 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-[#F47B58] border border-black/20" />
+              <span className="w-3 h-3 rounded-full bg-[#FFCA08] border border-black/20" />
+              <span className="w-3 h-3 rounded-full bg-[#B6DD91] border border-black/20" />
+              <span className="ml-3 font-sans font-bold text-sm text-[#171717] dark:text-[#F7F5F0]">
+                Workspace Specimen
+              </span>
             </div>
-            <div className="flex items-center gap-4 text-lne-text-muted">
-              <span>UTF-8 CommonMark</span>
-              <span>•</span>
-              <span>Remark AST</span>
-              <span>•</span>
-              <span className="text-lne-accent font-semibold">READY</span>
+
+            {/* Tactile Tab Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 bg-[#FFFFFF]/80 dark:bg-[#171717]/80 p-1 rounded-full border border-black/10 dark:border-white/10">
+              <button
+                onClick={() => setActiveTab('editor')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'editor'
+                    ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
+                    : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717]'
+                }`}
+              >
+                <Columns className="w-3.5 h-3.5" />
+                <span>Split Editor</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('math')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'math'
+                    ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
+                    : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717]'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>KaTeX Math</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('diagrams')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'diagrams'
+                    ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
+                    : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717]'
+                }`}
+              >
+                <FileCode className="w-3.5 h-3.5" />
+                <span>Mermaid</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('graph')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'graph'
+                    ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
+                    : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717]'
+                }`}
+              >
+                <Network className="w-3.5 h-3.5" />
+                <span>Knowledge Graph</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('git')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'git'
+                    ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
+                    : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717]'
+                }`}
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                <span>Local Git</span>
+              </button>
             </div>
           </div>
 
-          {/* Body: Left Sidebar + Right Working Surface */}
-          <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-lne-border">
-            {/* Left Column: Explorer & Taxonomy (3 Cols) */}
-            <div className="hidden md:flex md:col-span-3 flex-col bg-lne-paper/30 p-3 overflow-y-auto text-xs font-mono text-lne-text-secondary select-none">
-              <div className="text-[10px] uppercase tracking-wider text-lne-text-muted mb-2 font-semibold flex items-center gap-1.5 pb-1 border-b border-lne-border/60">
-                <FolderTree className="w-3.5 h-3.5 text-lne-accent" />
-                <span>WORKSPACE ARCHIVE</span>
-              </div>
-
-              <div className="space-y-1">
-                <div className="p-2 bg-lne-surface border border-lne-border text-lne-accent font-semibold flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <FileCode2 className="w-3.5 h-3.5" />
-                    <span>distributed-consensus.md</span>
-                  </div>
-                  <span className="w-1.5 h-1.5 bg-lne-accent" />
-                </div>
-                <div className="p-2 hover:bg-lne-surface/60 text-lne-text cursor-pointer flex items-center gap-1.5">
-                  <span className="text-lne-text-muted">↳</span>
-                  <span>memory-hierarchy.md</span>
-                </div>
-                <div className="p-2 hover:bg-lne-surface/60 text-lne-text cursor-pointer flex items-center gap-1.5">
-                  <span className="text-lne-text-muted">↳</span>
-                  <span>compiler-ast.md</span>
-                </div>
-                <div className="p-2 hover:bg-lne-surface/60 text-lne-text cursor-pointer flex items-center gap-1.5">
-                  <span className="text-lne-text-muted">↳</span>
-                  <span>quantum-circuits.md</span>
-                </div>
-              </div>
-
-              <div className="text-[10px] uppercase tracking-wider text-lne-text-muted mt-6 mb-2 font-semibold flex items-center gap-1.5 pb-1 border-b border-lne-border/60">
-                <Hash className="w-3.5 h-3.5 text-lne-accent" />
-                <span>HIERARCHICAL TAGS</span>
-              </div>
-              <div className="space-y-1 text-[11px]">
-                <div className="px-2 py-1 bg-lne-surface border border-lne-border flex items-center justify-between">
-                  <span className="text-lne-accent font-semibold">#cs/distributed</span>
-                  <span className="text-[10px] text-lne-text-muted">3 notes</span>
-                </div>
-                <div className="px-2 py-1 bg-lne-surface border border-lne-border flex items-center justify-between">
-                  <span className="text-lne-text-secondary">#cs/os</span>
-                  <span className="text-[10px] text-lne-text-muted">5 notes</span>
-                </div>
-                <div className="px-2 py-1 bg-lne-surface border border-lne-border flex items-center justify-between">
-                  <span className="text-lne-text-secondary">#algorithms</span>
-                  <span className="text-[10px] text-lne-text-muted">8 notes</span>
-                </div>
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-lne-border/60 text-[10px] text-lne-text-muted flex items-center justify-between">
-                <span>LOCAL DIRECTORY</span>
-                <span>4.2 MB</span>
-              </div>
-            </div>
-
-            {/* Right Column: Tab View Canvas (9 Cols) */}
-            <div className="md:col-span-9 flex flex-col h-full overflow-hidden bg-lne-surface">
-              {/* Tab 1: Live Split Drafting */}
-              {activeTab === 'editor' && (
-                <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-lne-border h-full overflow-hidden">
-                  {/* Left: Raw Code Editor */}
-                  <div className="p-4 flex flex-col h-full bg-lne-paper/30 overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-lne-border pb-2 mb-2 text-[10px] font-mono text-lne-text-muted uppercase">
-                      <span>Live Markdown Input (Interactive)</span>
-                      <span>CodeMirror 6</span>
+          {/* Interactive Workspace Body */}
+          <div className="p-6 sm:p-8">
+            {activeTab === 'editor' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Live Input Editor Column */}
+                <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#171717]/15 dark:border-white/15 p-4 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#171717]/10 dark:border-white/10 text-xs font-mono text-[#171717]/60 dark:text-white/60">
+                      <span>CodeMirror 6 Input (Interactive)</span>
+                      <span>UTF-8</span>
                     </div>
                     <textarea
                       value={liveEditContent}
                       onChange={(e) => setLiveEditContent(e.target.value)}
-                      className="flex-1 w-full bg-transparent font-mono text-xs text-lne-text focus:outline-none resize-none leading-relaxed p-1"
+                      rows={9}
+                      className="w-full bg-transparent font-mono text-xs text-[#171717] dark:text-[#F7F5F0] focus:outline-none resize-none leading-relaxed"
+                      placeholder="Type markdown or formulas here..."
                     />
-                    <div className="text-[10px] font-mono text-lne-text-muted pt-2 border-t border-lne-border/40">
-                      Typing updates the AST parser and KaTeX preview in real time.
-                    </div>
                   </div>
-
-                  {/* Right: Rendered Presentation */}
-                  <div className="p-5 flex flex-col h-full overflow-y-auto bg-lne-surface">
-                    <div className="flex items-center justify-between border-b border-lne-border pb-2 mb-3 text-[10px] font-mono text-lne-text-muted uppercase">
-                      <span className="text-lne-accent font-semibold">Live Monograph Preview</span>
-                      <span>KaTeX + CommonMark</span>
-                    </div>
-                    <div className="font-sans text-xs text-lne-text space-y-4">
-                      <h3 className="font-serif text-2xl font-normal text-lne-text border-b border-lne-border pb-2">
-                        Distributed Consensus Protocols
-                      </h3>
-                      <p className="text-lne-text-secondary leading-relaxed">
-                        A comparative analysis of{' '}
-                        <span className="text-lne-accent font-mono underline decoration-dotted">[[Paxos]]</span> vs{' '}
-                        <span className="text-lne-accent font-mono underline decoration-dotted">[[Raft]]</span>.
-                      </p>
-                      <div className="p-4 bg-lne-paper border border-lne-border text-center font-serif text-lg text-lne-text">
-                        {"\\ln(e) = 1 \\quad \\implies \\quad e^{i\\pi} + 1 = 0"}
-                      </div>
-                      <p className="text-lne-text-secondary leading-relaxed">
-                        Every consensus algorithm guarantees safety under asynchronous networks.
-                      </p>
-                      <div className="p-3 bg-lne-paper border border-lne-border text-[11px] font-mono text-lne-text-secondary space-y-1">
-                        <div className="text-[10px] text-lne-accent uppercase font-semibold">Protocol Invariants</div>
-                        <div>• Monotonic log matching across server epochs</div>
-                        <div>• Strict quorum intersection on state commit transactions</div>
-                      </div>
-                    </div>
+                  <div className="pt-2 border-t border-[#171717]/10 dark:border-white/10 text-[11px] font-mono text-[#171717]/50 dark:text-white/50 flex items-center justify-between">
+                    <span>Try editing the text above</span>
+                    <span className="text-[#FF5B18] font-semibold">Live AST sync</span>
                   </div>
                 </div>
-              )}
 
-              {/* Tab 2: Formal Mathematics */}
-              {activeTab === 'math' && (
-                <div className="p-6 flex flex-col h-full overflow-y-auto bg-lne-surface">
-                  <div className="flex items-center justify-between border-b border-lne-border pb-3 mb-6 font-mono text-xs">
-                    <span className="text-lne-accent uppercase tracking-wider font-semibold">MATHEMATICAL TYPESETTING SPECIFICATION</span>
-                    <span className="text-lne-text-muted">KaTeX Engine 0.16.8</span>
+                {/* Rendered Preview Column */}
+                <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#171717]/15 dark:border-white/15 p-5 flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#171717]/10 dark:border-white/10 text-xs font-sans font-bold text-[#171717] dark:text-[#F7F5F0]">
+                      <span>Live Rendered Preview</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#B6DD91]/50 text-[#2E5516] font-mono text-[10px]">Synchronized</span>
+                    </div>
+                    <h3 className="font-sans text-xl font-bold text-[#171717] dark:text-[#F7F5F0]">
+                      Distributed Consensus Protocols
+                    </h3>
+                    <p className="text-xs text-[#171717]/80 dark:text-[#F7F5F0]/80 leading-relaxed">
+                      A comparative analysis of <span className="underline font-semibold text-[#FF5B18]">[[Paxos]]</span> vs <span className="underline font-semibold text-[#FF5B18]">[[Raft]]</span>.
+                    </p>
+                    <div className="p-3 rounded-xl bg-[#F7F5F0] dark:bg-[#20201D] border border-[#171717]/10 text-center">
+                      <div
+                        className="text-sm font-serif"
+                        dangerouslySetInnerHTML={{
+                          __html: renderMath('\\ln(e) = 1 \\quad \\implies \\quad e^{i\\pi} + 1 = 0', true),
+                        }}
+                      />
+                    </div>
+                    <ul className="text-xs space-y-1 list-disc list-inside text-[#171717]/80 dark:text-[#F7F5F0]/80">
+                      <li>Monotonic log matching</li>
+                      <li>Quorum intersection on state commits</li>
+                    </ul>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 bg-lne-paper border border-lne-border">
-                      <div className="font-mono text-[10px] text-lne-text-muted uppercase mb-1">Euler's Formula</div>
-                      <div className="font-serif text-2xl text-lne-text py-2">{"e^{i\\pi} + 1 = 0"}</div>
-                      <p className="font-mono text-[11px] text-lne-text-secondary border-t border-lne-border/60 pt-2 mt-2">
-                        Connects analysis, trigonometry, and complex arithmetic into a single invariant.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-lne-paper border border-lne-border">
-                      <div className="font-mono text-[10px] text-lne-text-muted uppercase mb-1">Shannon Information Entropy</div>
-                      <div className="font-serif text-xl text-lne-text py-2">{"H(X) = -\\sum_{i=1}^{n} P(x_i) \\log_2 P(x_i)"}</div>
-                      <p className="font-mono text-[11px] text-lne-text-secondary border-t border-lne-border/60 pt-2 mt-2">
-                        Quantifies the lower bound of lossless data compression across channels.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-lne-paper border border-lne-border">
-                      <div className="font-mono text-[10px] text-lne-text-muted uppercase mb-1">Gaussian Probability Integral</div>
-                      <div className="font-serif text-2xl text-lne-text py-2">{"\\int_{-\\infty}^{+\\infty} e^{-x^2} dx = \\sqrt{\\pi}"}</div>
-                      <p className="font-mono text-[11px] text-lne-text-secondary border-t border-lne-border/60 pt-2 mt-2">
-                        Foundation for normal distribution normalisation in continuous calculus.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-lne-paper border border-lne-border">
-                      <div className="font-mono text-[10px] text-lne-text-muted uppercase mb-1">Fundamental Identity of ln(e)</div>
-                      <div className="font-serif text-2xl text-lne-accent py-2">{"\\ln(e) = \\int_{1}^{e} \\frac{1}{t} dt = 1"}</div>
-                      <p className="font-mono text-[11px] text-lne-text-secondary border-t border-lne-border/60 pt-2 mt-2">
-                        The exact mathematical ratio inspiring the product architecture.
-                      </p>
-                    </div>
+                  <div className="pt-3 border-t border-[#171717]/10 dark:border-white/10 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                    ✓ In-memory reactive render
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* Tab 3: Mermaid Diagrams */}
-              {activeTab === 'diagrams' && (
-                <div className="p-6 flex flex-col h-full overflow-y-auto bg-lne-surface">
-                  <div className="flex items-center justify-between border-b border-lne-border pb-3 mb-6 font-mono text-xs">
-                    <span className="text-lne-accent uppercase tracking-wider font-semibold">MERMAID ARCHITECTURAL SCHEMATICS</span>
-                    <span className="text-lne-text-muted">Mermaid 10.8</span>
+            {activeTab === 'math' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 text-center">
+                    <div className="text-xs font-mono text-[#171717]/60 dark:text-white/60 mb-2">Euler's Identity</div>
+                    <div
+                      className="text-sm font-serif py-2"
+                      dangerouslySetInnerHTML={{
+                        __html: renderMath('e^{i\\pi} + 1 = 0', true),
+                      }}
+                    />
                   </div>
-
-                  <div className="p-6 bg-lne-paper border border-lne-border font-mono text-xs space-y-4">
-                    <div className="text-[10px] text-lne-text-muted uppercase tracking-wider">
-                      Sequence Specification: Consensus Quorum Replicate
-                    </div>
-
-                    <div className="space-y-3 pt-2">
-                      <div className="flex items-center justify-between p-2.5 bg-lne-surface border border-lne-border">
-                        <span className="text-lne-accent font-semibold">[Client]</span>
-                        <span className="text-lne-text-secondary">─── Request(WriteTx) ───►</span>
-                        <span className="font-semibold text-lne-text">[Leader Node]</span>
-                      </div>
-                      <div className="flex items-center justify-between p-2.5 bg-lne-surface border border-lne-border">
-                        <span className="font-semibold text-lne-text">[Leader Node]</span>
-                        <span className="text-emerald-600 dark:text-emerald-400">─── AppendEntriesRPC ───►</span>
-                        <span className="font-semibold text-lne-text">[Followers (Quorum)]</span>
-                      </div>
-                      <div className="flex items-center justify-between p-2.5 bg-lne-surface border border-lne-border">
-                        <span className="font-semibold text-lne-text">[Followers]</span>
-                        <span className="text-lne-accent">◄─── AckCommit(Index) ───</span>
-                        <span className="font-semibold text-lne-text">[Leader Node]</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-lne-border text-[11px] text-lne-text-secondary flex items-center justify-between">
-                      <span>Renders directly in preview and HTML export. Zero cloud dependencies.</span>
-                      <span className="text-lne-accent font-semibold">DETERMINISTIC</span>
-                    </div>
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 text-center">
+                    <div className="text-xs font-mono text-[#171717]/60 dark:text-white/60 mb-2">Gaussian Integral</div>
+                    <div
+                      className="text-sm font-serif py-2"
+                      dangerouslySetInnerHTML={{
+                        __html: renderMath('\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}', true),
+                      }}
+                    />
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 text-center">
+                    <div className="text-xs font-mono text-[#171717]/60 dark:text-white/60 mb-2">Entropy Invariant</div>
+                    <div
+                      className="text-sm font-serif py-2"
+                      dangerouslySetInnerHTML={{
+                        __html: renderMath('H(X) = -\\sum p(x) \\log_2 p(x)', true),
+                      }}
+                    />
                   </div>
                 </div>
-              )}
+                <p className="text-xs font-mono text-center text-[#171717]/70 dark:text-white/70">
+                  Full KaTeX LaTeX compatibility. Supports display math ($$...$$) and inline math ($...$).
+                </p>
+              </div>
+            )}
 
-              {/* Tab 4: Knowledge Topology */}
-              {activeTab === 'graph' && (
-                <div className="p-6 flex flex-col h-full overflow-y-auto bg-lne-surface">
-                  <div className="flex items-center justify-between border-b border-lne-border pb-3 mb-6 font-mono text-xs">
-                    <span className="text-lne-accent uppercase tracking-wider font-semibold">FORCE-DIRECTED TOPOLOGICAL MAP</span>
-                    <span className="text-lne-text-muted">D3 Simulation Engine</span>
+            {activeTab === 'diagrams' && (
+              <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 space-y-4">
+                <div className="text-xs font-mono font-bold text-[#171717] dark:text-[#F7F5F0]">
+                  Mermaid 10.9 Live Syntax Rendering
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-4 py-6">
+                  <div className="px-4 py-2.5 rounded-xl bg-[#F5ECCC] border border-[#171717]/15 font-mono text-xs font-bold text-[#171717]">
+                    Client Editor
                   </div>
-
-                  <div className="p-6 bg-lne-paper border border-lne-border flex-1 flex flex-col justify-between">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-                      <div className="p-4 bg-lne-surface border border-lne-accent text-lne-accent">
-                        <div className="font-semibold text-sm">● Distributed Systems</div>
-                        <div className="text-[10px] text-lne-text-muted mt-1">Central Hub / 6 Edges</div>
-                      </div>
-                      <div className="p-4 bg-lne-surface border border-lne-border text-lne-text">
-                        <div className="font-semibold text-sm">● Paxos Invariants</div>
-                        <div className="text-[10px] text-lne-text-muted mt-1">Satellite / 3 Edges</div>
-                      </div>
-                      <div className="p-4 bg-lne-surface border border-lne-border text-lne-text">
-                        <div className="font-semibold text-sm">● Cache Coherence</div>
-                        <div className="text-[10px] text-lne-text-muted mt-1">Bridge / 4 Edges</div>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 pt-4 border-t border-lne-border font-mono text-[11px] text-lne-text-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <span>Bidirectional wikilinks calculate cluster centrality in real time.</span>
-                      <span className="text-lne-accent font-semibold">DISPOSABLE INDEX</span>
-                    </div>
+                  <span className="font-mono text-xs font-bold text-[#FF5B18]">─── AST Parse ───►</span>
+                  <div className="px-4 py-2.5 rounded-xl bg-[#B8DDE0] border border-[#171717]/15 font-mono text-xs font-bold text-[#194C52]">
+                    SQLite BM25
+                  </div>
+                  <span className="font-mono text-xs font-bold text-[#FF5B18]">─── Resolve ───►</span>
+                  <div className="px-4 py-2.5 rounded-xl bg-[#B6DD91] border border-[#171717]/15 font-mono text-xs font-bold text-[#2E5516]">
+                    Knowledge Graph
                   </div>
                 </div>
-              )}
+                <div className="text-xs font-mono text-center text-[#171717]/60 dark:text-white/60">
+                  Mermaid diagrams render without network requests or external dependencies.
+                </div>
+              </div>
+            )}
 
-              {/* Tab 5: Git Revision */}
-              {activeTab === 'git' && (
-                <div className="p-6 flex flex-col h-full overflow-y-auto bg-lne-surface">
-                  <div className="flex items-center justify-between border-b border-lne-border pb-3 mb-6 font-mono text-xs">
-                    <span className="text-lne-accent uppercase tracking-wider font-semibold">UNIFIED GIT REVISION STAGE</span>
-                    <span className="text-lne-text-muted">branch: main @ 7a3c89f</span>
+            {activeTab === 'graph' && (
+              <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 space-y-4">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="font-bold text-[#171717] dark:text-[#F7F5F0]">Interactive D3 Force Graph</span>
+                  <span className="text-[#FF5B18]">Auto-clustered by tags</span>
+                </div>
+                <div className="h-44 rounded-xl bg-[#F7F5F0] dark:bg-[#171717] border border-[#171717]/10 flex items-center justify-center gap-6">
+                  <div className="px-3 py-1.5 rounded-full bg-[#FFCA08] font-mono text-xs font-bold text-[#171717] shadow-sm">
+                    [[Raft-Consensus]]
                   </div>
-
-                  <div className="p-4 bg-lne-paper border border-lne-border font-mono text-xs space-y-2">
-                    <div className="text-lne-text-muted text-[11px] border-b border-lne-border pb-2">
-                      diff --git a/notes/distributed-consensus.md b/notes/distributed-consensus.md
-                    </div>
-                    <div className="text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950/40 p-1.5 border border-red-300 dark:border-red-900/50">
-                      - Leader election occurs through simple majority timeouts.
-                    </div>
-                    <div className="text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/40 p-1.5 border border-emerald-300 dark:border-emerald-900/50">
-                      + Leader election uses randomized election timeouts to prevent split votes across terms.
-                    </div>
+                  <span className="text-[#171717]/40">⟷</span>
+                  <div className="px-3 py-1.5 rounded-full bg-[#F47B58] font-mono text-xs font-bold text-white shadow-sm">
+                    [[Distributed-Systems]]
                   </div>
-
-                  <div className="mt-4 pt-3 border-t border-lne-border font-mono text-[11px] text-lne-text-muted flex items-center justify-between">
-                    <span>STAGE FILES • COMMIT • PUSH TO GITHUB</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">CLEAN WORKING TREE</span>
+                  <span className="text-[#171717]/40">⟷</span>
+                  <div className="px-3 py-1.5 rounded-full bg-[#B6DD91] font-mono text-xs font-bold text-[#2E5516] shadow-sm">
+                    [[State-Machines]]
                   </div>
                 </div>
-              )}
+              </div>
+            )}
+
+            {activeTab === 'git' && (
+              <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#20201D] border border-[#171717]/10 space-y-4 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-[#171717]/10 pb-2">
+                  <span className="font-bold text-[#171717] dark:text-[#F7F5F0]">Git Status & Version Control</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">Branch: main (clean)</span>
+                </div>
+                <div className="space-y-2 text-[#171717]/80 dark:text-white/80">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#171717]">
+                    <span>commit 4a6246b — Phase 4 platform reliability completed</span>
+                    <span className="text-[#171717]/50">HEAD</span>
+                  </div>
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#171717]">
+                    <span>commit 8e170fc — Knowledge graph force engine integrated</span>
+                    <span className="text-[#171717]/50">main</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Action Strip */}
+            <div className="mt-8 pt-5 border-t border-[#171717]/10 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-xs font-medium text-[#171717]/70 dark:text-[#F7F5F0]/70 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                <span>Zero latency. Runs 100% on your local machine.</span>
+              </div>
+
+              <button
+                onClick={onLaunchWorkspace}
+                className="group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#171717] dark:bg-[#FFCA08] text-[#F7F5F0] dark:text-[#171717] text-xs sm:text-sm font-bold hover:scale-105 transition-all"
+              >
+                <span>Try the full workspace now</span>
+                <span className="w-5 h-5 rounded-full bg-[#FFCA08] dark:bg-[#171717] text-[#171717] dark:text-[#FFCA08] flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
+                  <ArrowRight className="w-3 h-3 stroke-[2.5]" />
+                </span>
+              </button>
             </div>
           </div>
         </div>

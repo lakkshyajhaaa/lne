@@ -54,10 +54,10 @@ export const CommitHistory: React.FC<CommitHistoryProps> = ({
       {/* Remote Sync Header */}
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-lne-border">
         <div className="flex items-center gap-2">
-          <GitPullRequest className="w-4 h-4 text-brand-coral" />
-          <span className="font-semibold text-lne-text">Repository Synchronization</span>
+          <GitPullRequest className="w-4 h-4 text-[#FF5B18]" />
+          <span className="font-bold text-[#171717] dark:text-[#F7F5F0]">Repository Synchronization</span>
           {remotes[0] && (
-            <span className="text-[11px] font-mono text-lne-text-muted truncate max-w-[200px]" title={remotes[0].fetchUrl}>
+            <span className="text-[11px] font-mono text-[#171717]/50 dark:text-white/50 truncate max-w-[200px]" title={remotes[0].fetchUrl}>
               ({remotes[0].name})
             </span>
           )}
@@ -67,17 +67,17 @@ export const CommitHistory: React.FC<CommitHistoryProps> = ({
           <button
             onClick={handlePull}
             disabled={isPulling}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lne-paper hover:bg-lne-elevated border border-lne-border text-lne-text font-medium transition-colors shadow-tactile-sm disabled:opacity-60"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#20201D] hover:bg-[#F5ECCC] border border-lne-border text-lne-text font-bold transition-all shadow-xs disabled:opacity-50"
             title="Pull commits from remote"
           >
-            <ArrowDown className={`w-3.5 h-3.5 text-brand-coral ${isPulling ? 'opacity-40' : ''}`} />
+            <ArrowDown className={`w-3.5 h-3.5 text-[#FF5B18] ${isPulling ? 'opacity-40' : ''}`} />
             <span>{isPulling ? 'Pulling...' : `Pull ${behind > 0 ? `(${behind})` : ''}`}</span>
           </button>
 
           <button
             onClick={handlePush}
             disabled={isPushing}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-lne-accent hover:bg-lne-accent-hover text-white font-medium shadow-tactile-sm transition-colors disabled:opacity-60"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold shadow-sm transition-all disabled:opacity-50"
             title="Push commits to remote"
           >
             <ArrowUp className={`w-3.5 h-3.5 ${isPushing ? 'opacity-40' : ''}`} />

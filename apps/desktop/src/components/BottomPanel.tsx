@@ -108,16 +108,16 @@ export const BottomPanel: React.FC = () => {
     <div className="h-72 border-t border-lne-border bg-lne-surface/95 backdrop-blur-sm flex flex-col shrink-0 select-none text-xs transition-colors duration-200">
       {/* Top Tab Bar: Tactile Pill Switcher */}
       <div className="flex items-center justify-between border-b border-lne-border bg-lne-paper/60 px-3 py-1.5">
-        <div className="flex items-center bg-lne-paper p-1 rounded-xl border border-lne-border/80 shadow-inner gap-1 font-mono">
+        <div className="flex items-center bg-lne-paper p-1 rounded-full border border-lne-border gap-1 font-mono">
           <button
             onClick={() => {
               setActiveTab('terminal');
               setIsTerminalOpen(true);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
               activeTab === 'terminal'
-                ? 'bg-lne-surface border border-lne-border/60 text-lne-accent font-medium shadow-tactile-sm'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/60'
             }`}
           >
             <TerminalIcon className="w-3.5 h-3.5" />
@@ -129,16 +129,16 @@ export const BottomPanel: React.FC = () => {
               setActiveTab('git');
               setIsGitOpen(true);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
               activeTab === 'git'
-                ? 'bg-lne-surface border border-lne-border/60 text-lne-accent font-medium shadow-tactile-sm'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/60'
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
             <span className="font-sans">Git Staging & Diff</span>
             {gitStatus?.files && gitStatus.files.length > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-coral" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5B18]" />
             )}
           </button>
 
@@ -147,10 +147,10 @@ export const BottomPanel: React.FC = () => {
               setActiveTab('history');
               setIsGitOpen(true);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
               activeTab === 'history'
-                ? 'bg-lne-surface border border-lne-border/60 text-lne-accent font-medium shadow-tactile-sm'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/60'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -159,10 +159,10 @@ export const BottomPanel: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('diagnostics')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
               activeTab === 'diagnostics'
-                ? 'bg-lne-surface border border-lne-border/60 text-lne-accent font-medium shadow-tactile-sm'
-                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/40'
+                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
+                : 'text-lne-text-secondary hover:text-lne-text hover:bg-lne-elevated/60'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -304,11 +304,11 @@ export const BottomPanel: React.FC = () => {
               {/* Branch Selector */}
               <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-lne-border">
                 <div className="flex items-center gap-2 font-medium text-lne-text">
-                  <FolderGit2 className="w-4 h-4 text-brand-coral" />
+                  <FolderGit2 className="w-4 h-4 text-[#FF5B18]" />
                   <select
                     value={gitStatus?.currentBranch}
                     onChange={(e) => checkoutBranch(e.target.value)}
-                    className="bg-lne-surface border border-lne-border rounded-lg px-2 py-1 text-xs text-lne-text outline-none shadow-tactile-sm"
+                    className="bg-white dark:bg-[#20201D] border border-lne-border rounded-full px-2.5 py-1 text-xs text-lne-text outline-none shadow-xs"
                   >
                     {gitStatus?.branches.map((b) => (
                       <option key={b} value={b}>
@@ -330,11 +330,11 @@ export const BottomPanel: React.FC = () => {
                         if (e.key === 'Escape') setIsCreatingBranch(false);
                       }}
                       autoFocus
-                      className="w-28 bg-lne-surface border border-lne-accent rounded-lg px-2 py-0.5 text-xs text-lne-text outline-none"
+                      className="w-28 bg-white dark:bg-[#20201D] border border-[#FF5B18] rounded-full px-2.5 py-0.5 text-xs text-lne-text outline-none"
                     />
                     <button
                       onClick={handleCreateBranch}
-                      className="p-1 text-brand-coral hover:text-brand-coral-hover"
+                      className="p-1 text-[#FF5B18] hover:text-[#E04B0E]"
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
@@ -342,7 +342,7 @@ export const BottomPanel: React.FC = () => {
                 ) : (
                   <button
                     onClick={() => setIsCreatingBranch(true)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-lne-text-secondary hover:text-brand-coral hover:bg-lne-elevated transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] text-lne-text-secondary hover:text-[#FF5B18] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     title="Create Branch"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
@@ -439,11 +439,11 @@ export const BottomPanel: React.FC = () => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleCommitSubmit();
                   }}
-                  className="flex-1 bg-lne-surface border border-lne-border rounded-lg px-2.5 py-1.5 text-xs text-lne-text outline-none shadow-tactile-sm"
+                  className="flex-1 bg-white dark:bg-[#20201D] border border-lne-border rounded-full px-3.5 py-1.5 text-xs text-lne-text outline-none shadow-xs"
                 />
                 <button
                   onClick={handleCommitSubmit}
-                  className="px-3 py-1.5 bg-lne-accent hover:bg-lne-accent-hover text-white rounded-lg font-medium flex items-center gap-1.5 shadow-tactile-sm transition-all"
+                  className="px-4 py-1.5 bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] rounded-full font-bold flex items-center gap-1.5 shadow-sm transition-all"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Commit</span>

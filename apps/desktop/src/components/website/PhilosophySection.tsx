@@ -1,98 +1,101 @@
 import React from 'react';
+import { Brain, Compass, Terminal, ShieldCheck } from 'lucide-react';
 
 export const PhilosophySection: React.FC = () => {
+  const principles = [
+    {
+      num: '01',
+      title: 'Fragments Before Structure',
+      description:
+        'Thoughts begin as loose notes, code snippets, and half-formed equations. ln(e) lets you capture freely without forcing you into folders or database schemas before you are ready.',
+      accent: 'bg-[#FFCA08]',
+      badgeColor: 'text-[#171717] bg-[#FFCA08]',
+      icon: Brain,
+    },
+    {
+      num: '02',
+      title: 'Math, Diagrams, and Code as Equals',
+      description:
+        'Technical thinking requires more than plain text. Render live KaTeX mathematical expressions, visual Mermaid diagrams, and syntax-highlighted code seamlessly side-by-side.',
+      accent: 'bg-[#F47B58]',
+      badgeColor: 'text-white bg-[#F47B58]',
+      icon: Terminal,
+    },
+    {
+      num: '03',
+      title: 'Emergent Knowledge Networks',
+      description:
+        'Connect ideas naturally with [[wikilinks]]. Bi-directional backlinks, hierarchical #tags, and interactive force-directed graph views emerge automatically as your notes grow.',
+      accent: 'bg-[#B6DD91]',
+      badgeColor: 'text-[#2E5516] bg-[#B6DD91]',
+      icon: Compass,
+    },
+    {
+      num: '04',
+      title: 'Zero Lock-in, 100% Local-First',
+      description:
+        'Your notes remain standard Markdown files on your own filesystem. Built-in Git version control, embedded SQLite indexing, zero telemetry, and complete offline freedom.',
+      accent: 'bg-[#B8DDE0]',
+      badgeColor: 'text-[#194C52] bg-[#B8DDE0]',
+      icon: ShieldCheck,
+    },
+  ];
+
   return (
-    <section id="manifesto" className="w-full border-b border-lne-border bg-lne-paper px-6 lg:px-12 py-24 transition-colors duration-200">
+    <section id="philosophy" className="w-full bg-[#FFFFFF] dark:bg-[#1A1A18] px-6 lg:px-10 py-20 sm:py-28 border-b border-[#171717]/10 dark:border-white/10 transition-colors duration-200">
       <div className="max-w-7xl mx-auto">
-        {/* Section Monograph Header */}
-        <div className="flex items-baseline justify-between border-b border-lne-border pb-3 mb-16 text-[10px] font-mono text-lne-text-muted uppercase tracking-widest">
-          <div className="flex items-center gap-3">
-            <span className="text-lne-accent font-semibold">[PLATE 02.0]</span>
-            <span>CRITICAL ESSAY</span>
-            <span>•</span>
-            <span>THE GESTATION OF THOUGHT</span>
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F5ECCC] dark:bg-[#252522] border border-[#171717]/10 dark:border-white/10 text-xs font-semibold text-[#171717] dark:text-[#F5ECCC] mb-4">
+              <span className="w-2 h-2 rounded-full bg-[#FF5B18]" />
+              <span>Core Philosophy</span>
+            </div>
+            <h2 className="font-sans text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-[#F7F5F0] tracking-tight leading-tight">
+              Software should adapt to your mind, <br className="hidden sm:inline" />
+              not the other way around.
+            </h2>
           </div>
-          <span className="hidden sm:inline">FIRST PRINCIPLES • AN INSTRUMENT FOR THINKING</span>
+
+          <p className="max-w-md text-base sm:text-lg text-[#171717]/70 dark:text-[#F7F5F0]/70 font-medium">
+            Designed for engineers, researchers, and technical writers who value clarity, speed, and tactile focus over rigid SaaS taxonomies.
+          </p>
         </div>
 
-        {/* Editorial Essay Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-          {/* Left Column: Big Statement & Marginalia (5 Cols) */}
-          <div className="lg:col-span-5 flex flex-col justify-between">
-            <div>
-              <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-lne-text tracking-tight leading-[1.05] mb-8">
-                Software should never <br />
-                <span className="italic font-normal text-lne-accent">demand structure</span> <br />
-                before you have thought.
-              </h2>
+        {/* 4 Tactile Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {principles.map((p) => {
+            const Icon = p.icon;
+            return (
+              <div
+                key={p.num}
+                className="group relative p-6 sm:p-7 rounded-3xl bg-[#F7F5F0] dark:bg-[#20201D] border-2 border-[#171717]/10 dark:border-white/10 hover:border-[#171717] dark:hover:border-white/40 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-6">
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs ${p.badgeColor}`}>
+                      {p.num}
+                    </span>
+                    <div className="w-10 h-10 rounded-2xl bg-[#FFFFFF] dark:bg-[#2A2A26] border border-[#171717]/10 dark:border-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Icon className="w-5 h-5 text-[#171717] dark:text-[#F7F5F0]" />
+                    </div>
+                  </div>
 
-              <p className="font-serif italic text-xl text-lne-text-secondary leading-relaxed mb-8">
-                “Most ideas begin as fragments. A mathematical expression, an unanswered question, an unfinished code block.
-                Traditional productivity software treats this ambiguity as a defect to be categorized away.”
-              </p>
-            </div>
+                  <h3 className="font-sans text-xl font-bold text-[#171717] dark:text-[#F7F5F0] mb-3">
+                    {p.title}
+                  </h3>
+                  <p className="text-sm text-[#171717]/70 dark:text-[#F7F5F0]/70 leading-relaxed">
+                    {p.description}
+                  </p>
+                </div>
 
-            {/* Marginal Annotation Plate */}
-            <div className="border border-lne-border p-5 bg-lne-surface text-xs font-mono text-lne-text-secondary leading-relaxed space-y-2">
-              <div className="text-[10px] uppercase tracking-wider text-lne-accent font-semibold">
-                [MARGIN NOTE 02.1 / ON COGNITIVE FRICTION]
+                <div className="mt-8 pt-4 border-t border-[#171717]/10 dark:border-white/10 flex items-center justify-between text-xs font-mono text-[#171717]/50 dark:text-[#F7F5F0]/50">
+                  <span>First Principles</span>
+                  <span className="w-2 h-2 rounded-full bg-[#171717]/20 dark:bg-white/20 group-hover:bg-[#FF5B18] transition-colors" />
+                </div>
               </div>
-              <p>
-                When an application forces a user to choose a folder path, tag taxonomy, or database template before
-                a sentence has been written, it introduces micro-friction that interrupts the fragile flow of intellectual creation.
-              </p>
-            </div>
-          </div>
-
-          {/* Right Column: Three Structural Principles (7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col divide-y divide-lne-border">
-            {/* Principle 01 */}
-            <div className="py-8 first:pt-0 group">
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="font-mono text-xs text-lne-accent font-semibold">§ 02.1</span>
-                <span className="font-mono text-[10px] text-lne-text-muted uppercase tracking-wider">Cognitive Purity</span>
-              </div>
-              <h3 className="font-serif text-2xl sm:text-3xl text-lne-text font-normal mb-3 group-hover:text-lne-accent transition-colors">
-                Fragments Before Frameworks
-              </h3>
-              <p className="font-sans text-xs sm:text-sm text-lne-text-secondary leading-relaxed font-light">
-                Capture thoughts in unconstrained raw buffers. Notes can remain untitled, unorganized, and isolated for days
-                or months. The structure is available when you need it; it is never imposed when you do not.
-              </p>
-            </div>
-
-            {/* Principle 02 */}
-            <div className="py-8 group">
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="font-mono text-xs text-lne-accent font-semibold">§ 02.2</span>
-                <span className="font-mono text-[10px] text-lne-text-muted uppercase tracking-wider">Technical Depth</span>
-              </div>
-              <h3 className="font-serif text-2xl sm:text-3xl text-lne-text font-normal mb-3 group-hover:text-lne-accent transition-colors">
-                Native Mathematical & Visual Rigor
-              </h3>
-              <p className="font-sans text-xs sm:text-sm text-lne-text-secondary leading-relaxed font-light">
-                Intellectual work requires exact symbolic expression. Rather than pasting lossy screenshot images,
-                equations render natively with KaTeX LaTeX notation, and system architectures compile from editable
-                Mermaid text definitions directly in the document.
-              </p>
-            </div>
-
-            {/* Principle 03 */}
-            <div className="py-8 last:pb-0 group">
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="font-mono text-xs text-lne-accent font-semibold">§ 02.3</span>
-                <span className="font-mono text-[10px] text-lne-text-muted uppercase tracking-wider">Data Sovereignty</span>
-              </div>
-              <h3 className="font-serif text-2xl sm:text-3xl text-lne-text font-normal mb-3 group-hover:text-lne-accent transition-colors">
-                The Filesystem as Single Source of Truth
-              </h3>
-              <p className="font-sans text-xs sm:text-sm text-lne-text-secondary leading-relaxed font-light">
-                Your knowledge belongs to you. Every note is an ordinary UTF-8 file on your physical hard drive.
-                No opaque cloud blobs, no proprietary SQLite locks, no mandatory accounts. SQLite FTS5 indices
-                and knowledge graphs are disposable caches that can be rebuilt in seconds.
-              </p>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     </section>

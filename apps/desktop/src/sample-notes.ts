@@ -12,7 +12,6 @@ aliases:
 
 > [!NOTE]
 > **ln(e)** (pronounced *L-N-E*) is an open-source, local-first technical knowledge and developer workspace.
-> Inspired by the mathematical truth: $\\ln(e) = 1$.
 
 ## Core Philosophies
 
@@ -209,5 +208,174 @@ With $N=5$, the system tolerates $f=2$ simultaneous node crashes while maintaini
 $$ Q = \\left\\lfloor \\frac{N}{2} \\right\\rfloor + 1 = 3 $$
 
 See also [[Computer Science/Operating Systems]] and [[Mathematics/Information Theory & Entropy]].
-`
+`,
+
+  '/Architecture Diagram.lnecanvas': JSON.stringify({
+    version: 1,
+    metadata: {
+      title: 'Architecture Diagram',
+      created: 1700000000000,
+      modified: 1700000000000,
+      generator: 'ln(e) Canvas'
+    },
+    elements: [
+      {
+        id: 'rect-ast',
+        type: 'rectangle',
+        x: 100,
+        y: 140,
+        width: 200,
+        height: 100,
+        rotation: 0,
+        zIndex: 0,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#F5ECCC',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 16
+      },
+      {
+        id: 'text-ast',
+        type: 'text',
+        x: 130,
+        y: 180,
+        width: 140,
+        height: 30,
+        rotation: 0,
+        zIndex: 1,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: 'none',
+          strokeWidth: 1,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        text: 'AST Pipeline',
+        fontSize: 18,
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        textAlign: 'center',
+        lineHeight: 1.4
+      },
+      {
+        id: 'rect-renderer',
+        type: 'rectangle',
+        x: 420,
+        y: 140,
+        width: 220,
+        height: 100,
+        rotation: 0,
+        zIndex: 2,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#B6DD91',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 16
+      },
+      {
+        id: 'text-renderer',
+        type: 'text',
+        x: 450,
+        y: 180,
+        width: 160,
+        height: 30,
+        rotation: 0,
+        zIndex: 3,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: 'none',
+          strokeWidth: 1,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        text: 'Canvas 2D Engine',
+        fontSize: 18,
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        textAlign: 'center',
+        lineHeight: 1.4
+      },
+      {
+        id: 'line-connect',
+        type: 'line',
+        x: 300,
+        y: 190,
+        width: 120,
+        height: 0,
+        rotation: 0,
+        zIndex: 4,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#FF5B18',
+          fillColor: 'none',
+          strokeWidth: 3,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 120, y: 0 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        arrowEnd: true
+      },
+      {
+        id: 'ellipse-state',
+        type: 'ellipse',
+        x: 270,
+        y: 320,
+        width: 180,
+        height: 100,
+        rotation: 0,
+        zIndex: 5,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#FFCA08',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        }
+      },
+      {
+        id: 'text-state',
+        type: 'text',
+        x: 300,
+        y: 358,
+        width: 120,
+        height: 30,
+        rotation: 0,
+        zIndex: 6,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: 'none',
+          strokeWidth: 1,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        text: 'Scene Graph',
+        fontSize: 16,
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        textAlign: 'center',
+        lineHeight: 1.4
+      }
+    ]
+  }, null, 2)
 };

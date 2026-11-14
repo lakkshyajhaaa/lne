@@ -20,6 +20,7 @@
     "@lne/fs-adapter": "*",
     "@lne/git-adapter": "*",
     "@lne/graph": "*",
+    "@lne/canvas": "*",
     "@lne/parser": "*",
     "@lne/renderer": "*",
     "@lne/search": "*",

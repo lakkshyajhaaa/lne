@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderMath } from './math.js';
 import { highlightCode } from './highlighter.js';
 import { renderMarkdownToHtml, exportToHtml } from './html-generator.js';
+import { exportNoteToImageDataUrl } from './canvas-note-exporter.js';
 
 describe('Renderer Engine', () => {
   it('renders LaTeX mathematical expressions with KaTeX', () => {
@@ -37,10 +38,39 @@ Reference: [[Operating Systems|OS Doc]] and #cs/systems.
     expect(html).toContain('lne-tag');
   });
 
+  it('renders .lnecanvas embeds cleanly with interactive launch button', () => {
+    const md = 'Here is the diagram:\n\n![[Architecture.lnecanvas]]\n\nAnd inline:\n![Data Flow](pipeline.lnecanvas)';
+    const html = renderMarkdownToHtml(md);
+    expect(html).toContain('lne-canvas-embed');
+    expect(html).toContain('Architecture');
+    expect(html).toContain('Data Flow');
+    expect(html).toContain('Open Canvas');
+  });
+
   it('exports to standalone HTML with KaTeX stylesheet link', () => {
     const standalone = exportToHtml('Sample Note', '# Note\n$\\ln(e) = 1$');
     expect(standalone).toContain('<!DOCTYPE html>');
     expect(standalone).toContain('Sample Note — ln(e)');
     expect(standalone).toContain('katex.min.css');
+  });
+
+  it('safely handles note image export in headless environment', async () => {
+    const md = `# Getting Started
+tags: [guide, lne]
+
+This is a test note.
+- Point A
+- Point B
+
+> [!NOTE]
+> Important callout.
+
+\`\`\`ts
+const x = 42;
+\`\`\`
+`;
+    // In Node.js without browser DOM, returns empty string gracefully without throwing
+    const result = await exportNoteToImageDataUrl('Test Note', md);
+    expect(result).toBe('');
   });
 });

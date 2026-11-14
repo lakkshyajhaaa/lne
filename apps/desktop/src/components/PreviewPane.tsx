@@ -1,19 +1,30 @@
 import React, { useEffect, useRef } from 'react';
 import mermaid from 'mermaid';
+import { Edit3, List } from 'lucide-react';
 import { renderMarkdownToHtml } from '@lne/renderer';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
 export const PreviewPane: React.FC = () => {
-  const { activeContent, theme, openFile, setSearchQuery, setActiveSidebarTab } = useWorkspace();
+  const {
+    activeContent,
+    theme,
+    viewMode,
+    setViewMode,
+    isInspectorOpen,
+    setIsInspectorOpen,
+    openFile,
+    setSearchQuery,
+    setActiveSidebarTab,
+  } = useWorkspace();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Initialize mermaid with theme support
+  // Initialize mermaid with theme support and Manrope font
   useEffect(() => {
     mermaid.initialize({
       startOnLoad: false,
       theme: theme === 'dark' ? 'dark' : 'neutral',
       securityLevel: 'loose',
-      fontFamily: '"Instrument Sans", Inter, sans-serif',
+      fontFamily: '"Manrope", system-ui, sans-serif',
     });
   }, [theme]);
 
@@ -67,27 +78,56 @@ export const PreviewPane: React.FC = () => {
     });
   }, [htmlContent, openFile, setSearchQuery, setActiveSidebarTab, theme]);
 
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('a') ||
+      target.closest('button') ||
+      target.closest('.wikilink') ||
+      target.closest('.lne-tag') ||
+      target.closest('pre') ||
+      target.closest('code')
+    ) {
+      return;
+    }
+    setViewMode('edit');
+  };
+
   return (
-    <div className="flex-1 h-full flex flex-col bg-lne-paper overflow-hidden transition-colors duration-200">
-      {/* Top Preview Sub-header */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-lne-border bg-lne-surface/70 backdrop-blur-sm text-xs font-mono text-lne-text-muted">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-brand-sage" />
-          <span className="font-sans font-medium text-lne-text text-xs">Formatted Reading Surface</span>
+    <div className="flex-1 h-full flex flex-col bg-[#F7F5F0] dark:bg-[#1E1E1C] overflow-hidden relative transition-colors duration-200">
+      {/* Contextual Reading Surface Actions in Preview Mode */}
+      {viewMode === 'preview' && (
+        <div className="absolute top-4 right-6 z-20 flex items-center gap-2 pointer-events-auto">
+          {!isInspectorOpen && (
+            <button
+              onClick={() => setIsInspectorOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF]/90 dark:bg-[#252522]/90 backdrop-blur-md border border-[#171717]/10 dark:border-white/10 hover:border-[#171717]/30 dark:hover:border-white/30 text-xs text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white shadow-xs transition-all"
+              title="Show Document Outline & Backlinks"
+            >
+              <List className="w-3.5 h-3.5 text-[#FF5B18]" />
+              <span className="hidden sm:inline">Outline</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => setViewMode('edit')}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFFFF]/90 dark:bg-[#252522]/90 backdrop-blur-md border border-[#171717]/15 dark:border-white/15 hover:border-[#171717] dark:hover:border-white text-xs font-bold text-[#171717] dark:text-[#F7F5F0] hover:text-[#FF5B18] shadow-sm hover:scale-102 active:scale-98 transition-all"
+            title="Edit Document (Double-click text or press Ctrl+E)"
+          >
+            <Edit3 className="w-3.5 h-3.5 text-[#FF5B18]" />
+            <span>Edit note</span>
+            <span className="text-[10px] opacity-40 font-mono hidden sm:inline">⌘E</span>
+          </button>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2 py-0.5 rounded-full bg-brand-powder/50 dark:bg-lne-elevated text-[11px] text-lne-text-secondary">
-            KaTeX + Mermaid AST
-          </span>
-        </div>
-      </div>
+      )}
 
       {/* Rendered Document Body */}
-      <div className="flex-1 overflow-y-auto px-6 sm:px-12 lg:px-16 py-10 select-text">
+      <div className="flex-1 overflow-y-auto px-6 sm:px-12 md:px-16 lg:px-24 py-10 select-text">
         <div
           ref={containerRef}
+          onDoubleClick={handleDoubleClick}
           dangerouslySetInnerHTML={{ __html: htmlContent }}
-          className="markdown-preview max-w-3xl mx-auto text-lne-text text-sm leading-relaxed"
+          className="markdown-preview max-w-3xl mx-auto text-[#171717] dark:text-[#F7F5F0] text-sm leading-relaxed"
         />
       </div>
     </div>

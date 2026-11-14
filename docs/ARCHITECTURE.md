@@ -1,6 +1,6 @@
 # ln(e) — Architecture & Technical Specification
 
-> **Product:** ln(e) (Pronunciation: *L-N-E*, Logo: $\ln(e)=1$)  
+> **Product:** ln(e) (Pronunciation: *L-N-E*, Logo: ln(e))  
 > **Category:** Open-source, local-first technical knowledge and developer workspace  
 > **Motto:** *"Your knowledge. Your files. Your workspace."*
 

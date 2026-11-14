@@ -174,8 +174,8 @@ export const GraphView: React.FC = () => {
       ctx.scale(zoom, zoom);
 
       const isDark = document.documentElement.classList.contains('dark');
-      const edgeStroke = isDark ? 'rgba(78, 76, 68, 0.5)' : 'rgba(215, 208, 190, 0.7)';
-      const labelColor = isDark ? 'rgba(248, 246, 239, ' : 'rgba(23, 23, 21, ';
+      const edgeStroke = isDark ? 'rgba(247, 245, 240, 0.25)' : 'rgba(23, 23, 23, 0.15)';
+      const labelColor = isDark ? 'rgba(247, 245, 240, ' : 'rgba(23, 23, 23, ';
 
       // Draw Edges
       for (const e of edges) {
@@ -186,7 +186,7 @@ export const GraphView: React.FC = () => {
           ctx.moveTo(source.x, source.y);
           ctx.lineTo(target.x, target.y);
           ctx.strokeStyle = edgeStroke;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.6;
           ctx.stroke();
         }
       }
@@ -200,20 +200,24 @@ export const GraphView: React.FC = () => {
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
 
         if (n.type === 'orphan') {
-          // Lemon / Rose for orphan notes
-          ctx.fillStyle = `rgba(233, 217, 90, ${alpha * 0.9})`;
-          ctx.strokeStyle = `rgba(214, 195, 59, ${alpha})`;
+          // Playful Yellow for orphan / unlinked notes
+          ctx.fillStyle = `rgba(255, 202, 8, ${alpha * 0.95})`;
+          ctx.strokeStyle = `rgba(23, 23, 23, ${alpha * 0.4})`;
+        } else if (n.type === 'tag') {
+          // Playful Green for tags
+          ctx.fillStyle = `rgba(182, 221, 145, ${alpha * 0.95})`;
+          ctx.strokeStyle = `rgba(46, 85, 22, ${alpha * 0.4})`;
         } else {
-          // Coral for connected notes
-          ctx.fillStyle = `rgba(240, 120, 88, ${alpha * 0.9})`;
-          ctx.strokeStyle = `rgba(223, 100, 66, ${alpha})`;
+          // Playful Coral/Orange for connected notes
+          ctx.fillStyle = `rgba(244, 123, 88, ${alpha * 0.95})`;
+          ctx.strokeStyle = `rgba(224, 75, 14, ${alpha * 0.4})`;
         }
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2;
         ctx.fill();
         ctx.stroke();
 
         // Node Label
-        ctx.font = '500 11.5px "Instrument Sans", Inter, system-ui, sans-serif';
+        ctx.font = '600 12px "Manrope", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = `${labelColor}${alpha})`;
         ctx.fillText(n.label, n.x, n.y + n.radius + 15);
@@ -289,7 +293,8 @@ export const GraphView: React.FC = () => {
       const dy = y - n.y;
       if (Math.sqrt(dx * dx + dy * dy) <= n.radius + 4) {
         openFile(n.path);
-        setViewMode('split');
+        const saved = (typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null);
+        setViewMode(saved === 'edit' || saved === 'split' || saved === 'preview' ? saved : 'preview');
         break;
       }
     }
@@ -333,12 +338,15 @@ export const GraphView: React.FC = () => {
 
         {/* Zoom & Canvas controls */}
         <div className="flex items-center gap-1.5 bg-lne-surface/90 backdrop-blur-md p-1.5 rounded-2xl border border-lne-border shadow-tactile pointer-events-auto font-mono text-xs">
-          <div className="hidden md:flex items-center gap-2 text-[11px] text-lne-text-muted px-2">
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-coral" /> Connected
+          <div className="hidden md:flex items-center gap-3 text-[11px] text-lne-text-muted px-2">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#F47B58]" /> Connected
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-lemon" /> Orphan
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FFCA08]" /> Orphan
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#B6DD91]" /> Tag
             </span>
           </div>
 
@@ -365,7 +373,10 @@ export const GraphView: React.FC = () => {
           </button>
 
           <button
-            onClick={() => setViewMode('split')}
+            onClick={() => {
+              const saved = (typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null);
+              setViewMode(saved === 'edit' || saved === 'split' || saved === 'preview' ? saved : 'preview');
+            }}
             className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-lne-text-muted hover:text-rose-600 rounded-lg transition-colors ml-1"
             title="Exit Graph View"
           >

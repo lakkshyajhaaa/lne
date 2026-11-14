@@ -60,4 +60,21 @@ This discusses #algorithms and #cs/trees and #graph-theory.
     const doc = parseDocument('/courses/Linear Algebra.md', raw);
     expect(doc.title).toBe('Linear Algebra');
   });
+
+  it('parses .lnecanvas files and indexes their wikilinks and canvas tag', () => {
+    const rawCanvas = JSON.stringify({
+      version: 1,
+      metadata: { title: 'Network Topology' },
+      elements: [
+        { id: '1', type: 'rectangle', wikilink: 'Computer Science/Networking' },
+        { id: '2', type: 'text', text: 'Connects to [[Operating Systems]]' },
+      ],
+    });
+
+    const doc = parseDocument('/diagrams/network.lnecanvas', rawCanvas);
+    expect(doc.title).toBe('Network Topology');
+    expect(doc.tags).toContain('canvas');
+    expect(doc.outlinks).toContain('Computer Science/Networking');
+    expect(doc.outlinks).toContain('Operating Systems');
+  });
 });
