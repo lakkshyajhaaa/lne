@@ -38,6 +38,10 @@ flowchart LR
     E --> F
 \`\`\`
 
+## Embedded Live Canvas
+
+![[Architecture Diagram.lnecanvas]]
+
 ## Code Blocks & Syntax Highlighting
 
 \`\`\`typescript
@@ -220,14 +224,151 @@ See also [[Computer Science/Operating Systems]] and [[Mathematics/Information Th
     },
     elements: [
       {
-        id: 'rect-ast',
-        type: 'rectangle',
-        x: 100,
-        y: 140,
-        width: 200,
-        height: 100,
+        id: 'title-arch',
+        type: 'text',
+        x: 60,
+        y: 24,
+        width: 460,
+        height: 30,
         rotation: 0,
         zIndex: 0,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: 'none',
+          strokeWidth: 1,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        text: 'ln(e) Subsystem Architecture',
+        fontSize: 22,
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        textAlign: 'left',
+        lineHeight: 1.3
+      },
+      {
+        id: 'subtitle-arch',
+        type: 'text',
+        x: 60,
+        y: 56,
+        width: 560,
+        height: 20,
+        rotation: 0,
+        zIndex: 1,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#7C7C74',
+          fillColor: 'none',
+          strokeWidth: 1,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        text: 'Local-first Markdown, Math & Canvas Workspace · Alt+Click nodes to open linked notes',
+        fontSize: 12,
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        textAlign: 'left',
+        lineHeight: 1.4
+      },
+      {
+        id: 'layer-presentation',
+        type: 'rectangle',
+        x: 60,
+        y: 96,
+        width: 820,
+        height: 112,
+        rotation: 0,
+        zIndex: 2,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#A1A19A',
+          fillColor: 'none',
+          strokeWidth: 1.5,
+          strokeStyle: 'dashed',
+          opacity: 0.9
+        },
+        cornerRadius: 16,
+        label: 'PRESENTATION LAYER',
+        labelAlign: 'top'
+      },
+      {
+        id: 'layer-core',
+        type: 'rectangle',
+        x: 60,
+        y: 268,
+        width: 820,
+        height: 114,
+        rotation: 0,
+        zIndex: 3,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#A1A19A',
+          fillColor: 'none',
+          strokeWidth: 1.5,
+          strokeStyle: 'dashed',
+          opacity: 0.9
+        },
+        cornerRadius: 16,
+        label: 'CORE ENGINE MODULES',
+        labelAlign: 'top'
+      },
+      {
+        id: 'layer-adapters',
+        type: 'rectangle',
+        x: 60,
+        y: 440,
+        width: 820,
+        height: 114,
+        rotation: 0,
+        zIndex: 4,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#A1A19A',
+          fillColor: 'none',
+          strokeWidth: 1.5,
+          strokeStyle: 'dashed',
+          opacity: 0.9
+        },
+        cornerRadius: 16,
+        label: 'LOCAL-FIRST STORAGE & SYNC ADAPTERS',
+        labelAlign: 'top'
+      },
+      {
+        id: 'node-desktop',
+        type: 'rectangle',
+        x: 90,
+        y: 132,
+        width: 360,
+        height: 64,
+        rotation: 0,
+        zIndex: 5,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#FFFFFF',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 12,
+        label: '@lne/desktop\nCodeMirror 6 · Preview · Split View',
+        labelAlign: 'center',
+        wikilink: 'Getting Started'
+      },
+      {
+        id: 'node-canvas',
+        type: 'rectangle',
+        x: 490,
+        y: 132,
+        width: 360,
+        height: 64,
+        rotation: 0,
+        zIndex: 6,
         isLocked: false,
         groupIds: [],
         style: {
@@ -237,111 +378,42 @@ See also [[Computer Science/Operating Systems]] and [[Mathematics/Information Th
           strokeStyle: 'solid',
           opacity: 1
         },
-        cornerRadius: 16
+        cornerRadius: 12,
+        label: '@lne/canvas\nSceneGraph · HiDPI 2D · SVG / PNG / PDF',
+        labelAlign: 'center',
+        wikilink: 'Computer Science/Operating Systems'
       },
       {
-        id: 'text-ast',
-        type: 'text',
-        x: 130,
-        y: 180,
-        width: 140,
-        height: 30,
-        rotation: 0,
-        zIndex: 1,
-        isLocked: false,
-        groupIds: [],
-        style: {
-          strokeColor: '#171717',
-          fillColor: 'none',
-          strokeWidth: 1,
-          strokeStyle: 'solid',
-          opacity: 1
-        },
-        text: 'AST Pipeline',
-        fontSize: 18,
-        fontFamily: 'Manrope, system-ui, sans-serif',
-        textAlign: 'center',
-        lineHeight: 1.4
-      },
-      {
-        id: 'rect-renderer',
+        id: 'node-parser',
         type: 'rectangle',
-        x: 420,
-        y: 140,
-        width: 220,
-        height: 100,
+        x: 90,
+        y: 304,
+        width: 230,
+        height: 64,
         rotation: 0,
-        zIndex: 2,
+        zIndex: 7,
         isLocked: false,
         groupIds: [],
         style: {
           strokeColor: '#171717',
-          fillColor: '#B6DD91',
+          fillColor: '#FFE4C8',
           strokeWidth: 2,
           strokeStyle: 'solid',
           opacity: 1
         },
-        cornerRadius: 16
+        cornerRadius: 12,
+        label: '@lne/parser\nMarkdown AST · LaTeX',
+        labelAlign: 'center'
       },
       {
-        id: 'text-renderer',
-        type: 'text',
-        x: 450,
-        y: 180,
-        width: 160,
-        height: 30,
+        id: 'node-graph',
+        type: 'rectangle',
+        x: 355,
+        y: 304,
+        width: 230,
+        height: 64,
         rotation: 0,
-        zIndex: 3,
-        isLocked: false,
-        groupIds: [],
-        style: {
-          strokeColor: '#171717',
-          fillColor: 'none',
-          strokeWidth: 1,
-          strokeStyle: 'solid',
-          opacity: 1
-        },
-        text: 'Canvas 2D Engine',
-        fontSize: 18,
-        fontFamily: 'Manrope, system-ui, sans-serif',
-        textAlign: 'center',
-        lineHeight: 1.4
-      },
-      {
-        id: 'line-connect',
-        type: 'line',
-        x: 300,
-        y: 190,
-        width: 120,
-        height: 0,
-        rotation: 0,
-        zIndex: 4,
-        isLocked: false,
-        groupIds: [],
-        style: {
-          strokeColor: '#FF5B18',
-          fillColor: 'none',
-          strokeWidth: 3,
-          strokeStyle: 'solid',
-          opacity: 1
-        },
-        points: [
-          { x: 0, y: 0 },
-          { x: 120, y: 0 }
-        ],
-        startBinding: null,
-        endBinding: null,
-        arrowEnd: true
-      },
-      {
-        id: 'ellipse-state',
-        type: 'ellipse',
-        x: 270,
-        y: 320,
-        width: 180,
-        height: 100,
-        rotation: 0,
-        zIndex: 5,
+        zIndex: 8,
         isLocked: false,
         groupIds: [],
         style: {
@@ -350,31 +422,302 @@ See also [[Computer Science/Operating Systems]] and [[Mathematics/Information Th
           strokeWidth: 2,
           strokeStyle: 'solid',
           opacity: 1
-        }
+        },
+        cornerRadius: 12,
+        label: '@lne/search & graph\nFull-Text Index · Backlinks',
+        labelAlign: 'center',
+        wikilink: 'Mathematics/Information Theory & Entropy'
       },
       {
-        id: 'text-state',
-        type: 'text',
-        x: 300,
-        y: 358,
-        width: 120,
-        height: 30,
+        id: 'node-renderer',
+        type: 'rectangle',
+        x: 620,
+        y: 304,
+        width: 230,
+        height: 64,
         rotation: 0,
-        zIndex: 6,
+        zIndex: 9,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#D4F5DD',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 12,
+        label: '@lne/renderer\nSanitized HTML · KaTeX',
+        labelAlign: 'center'
+      },
+      {
+        id: 'node-fs',
+        type: 'rectangle',
+        x: 130,
+        y: 476,
+        width: 290,
+        height: 62,
+        rotation: 0,
+        zIndex: 10,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#262624',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 12,
+        label: '@lne/fs-adapter\nOPFS · IndexedDB · Local Vault',
+        labelAlign: 'center'
+      },
+      {
+        id: 'node-git',
+        type: 'rectangle',
+        x: 520,
+        y: 476,
+        width: 290,
+        height: 62,
+        rotation: 0,
+        zIndex: 11,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: '#262624',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        cornerRadius: 12,
+        label: '@lne/git-adapter\nisomorphic-git · Diff · GitHub Push',
+        labelAlign: 'center'
+      },
+      {
+        id: 'arrow-ui-canvas',
+        type: 'arrow',
+        x: 450,
+        y: 164,
+        width: 40,
+        height: 0,
+        rotation: 0,
+        zIndex: 12,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#FF5B18',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 40, y: 0 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'triangle',
+        endArrowhead: 'triangle'
+      },
+      {
+        id: 'arrow-parser-graph',
+        type: 'arrow',
+        x: 320,
+        y: 336,
+        width: 35,
+        height: 0,
+        rotation: 0,
+        zIndex: 13,
         isLocked: false,
         groupIds: [],
         style: {
           strokeColor: '#171717',
           fillColor: 'none',
-          strokeWidth: 1,
+          strokeWidth: 2,
           strokeStyle: 'solid',
           opacity: 1
         },
-        text: 'Scene Graph',
-        fontSize: 16,
-        fontFamily: 'Manrope, system-ui, sans-serif',
-        textAlign: 'center',
-        lineHeight: 1.4
+        points: [
+          { x: 0, y: 0 },
+          { x: 35, y: 0 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'none',
+        endArrowhead: 'triangle'
+      },
+      {
+        id: 'arrow-graph-renderer',
+        type: 'arrow',
+        x: 585,
+        y: 336,
+        width: 35,
+        height: 0,
+        rotation: 0,
+        zIndex: 14,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#171717',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 35, y: 0 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'none',
+        endArrowhead: 'triangle'
+      },
+      {
+        id: 'arrow-desktop-parser',
+        type: 'arrow',
+        x: 205,
+        y: 196,
+        width: 0,
+        height: 108,
+        rotation: 0,
+        zIndex: 15,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#FF5B18',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 108 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'none',
+        endArrowhead: 'triangle',
+        label: 'parse'
+      },
+      {
+        id: 'arrow-desktop-graph',
+        type: 'arrow',
+        x: 372,
+        y: 196,
+        width: 0,
+        height: 108,
+        rotation: 0,
+        zIndex: 16,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#FF5B18',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 108 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'none',
+        endArrowhead: 'triangle',
+        curve: 24,
+        curved: true,
+        label: 'query'
+      },
+      {
+        id: 'arrow-canvas-renderer',
+        type: 'arrow',
+        x: 735,
+        y: 196,
+        width: 0,
+        height: 108,
+        rotation: 0,
+        zIndex: 17,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#16A34A',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 108 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'circle',
+        endArrowhead: 'triangle',
+        curve: 24,
+        curved: true,
+        label: 'render'
+      },
+      {
+        id: 'arrow-core-fs',
+        type: 'arrow',
+        x: 275,
+        y: 368,
+        width: 0,
+        height: 108,
+        rotation: 0,
+        zIndex: 18,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#FF5B18',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 108 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'triangle',
+        endArrowhead: 'triangle',
+        label: 'persist'
+      },
+      {
+        id: 'arrow-core-git',
+        type: 'arrow',
+        x: 665,
+        y: 368,
+        width: 0,
+        height: 108,
+        rotation: 0,
+        zIndex: 19,
+        isLocked: false,
+        groupIds: [],
+        style: {
+          strokeColor: '#16A34A',
+          fillColor: 'none',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          opacity: 1
+        },
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 108 }
+        ],
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: 'bar',
+        endArrowhead: 'triangle',
+        label: 'commit'
       }
     ]
   }, null, 2)

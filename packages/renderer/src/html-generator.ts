@@ -67,38 +67,50 @@ export function renderMarkdownToHtml(markdown: string): string {
   });
 
   // 3.5. Canvas Embeds: ![[Name.lnecanvas]] or ![label](path.lnecanvas)
-  processed = processed.replace(/!\[\[([^\]]+\.lnecanvas)\]\]/gi, (_, canvasPath) => {
+  const renderCanvasEmbedCard = (alt: string, canvasPath: string) => {
     const cleanPath = canvasPath.trim();
-    const name = cleanPath.split('/').pop()?.replace(/\.lnecanvas$/i, '') || cleanPath;
-    return `<div class="lne-canvas-embed my-6 p-4 rounded-2xl border-2 border-[#171717]/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#1E1E1C] shadow-xs flex items-center justify-between select-none">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#FFCA08]/20 flex items-center justify-center text-[#171717] dark:text-[#FFCA08] font-bold">
-          <svg class="w-5 h-5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+    const safePath = cleanPath.replace(/"/g, '&quot;');
+    const name = alt.trim() || cleanPath.split('/').pop()?.replace(/\.lnecanvas$/i, '') || cleanPath;
+    const safeName = name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<div class="lne-canvas-embed my-6 rounded-2xl border border-[var(--ws-border-strong,#17171720)] bg-[var(--ws-surface,#FFFFFF)] overflow-hidden select-none" data-canvas-target="${safePath}">
+      <div class="lne-canvas-svg-slot w-full overflow-hidden flex items-center justify-center bg-[var(--ws-bg,#F7F5F0)] empty:hidden"></div>
+      <div class="px-4 py-3 flex items-center justify-between gap-3 border-t border-[var(--ws-border,#17171710)]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-[#FFCA08]/20 flex items-center justify-center text-[#171717] dark:text-[#FFCA08] shrink-0">
+            <svg class="w-4 h-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="font-semibold text-xs text-current truncate">${safeName}</div>
+            <div class="text-[11px] opacity-60">Interactive .lnecanvas diagram</div>
+          </div>
         </div>
-        <div>
-          <div class="font-bold text-sm text-current">${name}</div>
-          <div class="text-xs opacity-60">Visual thinking & vector canvas</div>
-        </div>
+        <a href="#note:${encodeURIComponent(cleanPath)}" class="wikilink px-3 py-1.5 rounded-lg bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] text-xs font-medium hover:opacity-90 transition-opacity no-underline shrink-0" data-target="${safePath}">Open Canvas</a>
       </div>
-      <a href="#note:${encodeURIComponent(cleanPath)}" class="wikilink px-4 py-2 rounded-full bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] text-xs font-bold hover:scale-105 transition-transform no-underline" data-target="${cleanPath}">Open Canvas</a>
     </div>`;
+  };
+
+  processed = processed.replace(/!\[\[([^\]]+\.lnecanvas)\]\]/gi, (_, canvasPath) =>
+    renderCanvasEmbedCard('', canvasPath)
+  );
+
+  processed = processed.replace(/!\[([^\]]*)\]\(([^)]+\.lnecanvas)\)/gi, (_, alt, canvasPath) =>
+    renderCanvasEmbedCard(alt, canvasPath)
+  );
+
+  // 3.6. Embedded Images: ![[asset.png]] and standard Markdown ![alt](src)
+  processed = processed.replace(/!\[\[([^\]]+\.(?:png|jpe?g|webp|gif|svg))\]\]/gi, (_, assetPath) => {
+    const clean = assetPath.trim().replace(/"/g, '&quot;');
+    const alt = clean.split('/').pop() || 'Embedded image';
+    return `<figure class="my-5"><img src="" data-lne-asset="${clean}" alt="${alt}" class="max-w-full rounded-xl border border-black/10 dark:border-white/10" /></figure>`;
   });
 
-  processed = processed.replace(/!\[([^\]]*)\]\(([^)]+\.lnecanvas)\)/gi, (_, alt, canvasPath) => {
-    const cleanPath = canvasPath.trim();
-    const name = alt.trim() || cleanPath.split('/').pop()?.replace(/\.lnecanvas$/i, '') || cleanPath;
-    return `<div class="lne-canvas-embed my-6 p-4 rounded-2xl border-2 border-[#171717]/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#1E1E1C] shadow-xs flex items-center justify-between select-none">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#FFCA08]/20 flex items-center justify-center text-[#171717] dark:text-[#FFCA08] font-bold">
-          <svg class="w-5 h-5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
-        </div>
-        <div>
-          <div class="font-bold text-sm text-current">${name}</div>
-          <div class="text-xs opacity-60">Visual thinking & vector canvas</div>
-        </div>
-      </div>
-      <a href="#note:${encodeURIComponent(cleanPath)}" class="wikilink px-4 py-2 rounded-full bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] text-xs font-bold hover:scale-105 transition-transform no-underline" data-target="${cleanPath}">Open Canvas</a>
-    </div>`;
+  processed = processed.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
+    const cleanSrc = src.trim();
+    const safeAlt = alt.replace(/"/g, '&quot;');
+    if (cleanSrc.startsWith('http://') || cleanSrc.startsWith('https://') || cleanSrc.startsWith('data:image/')) {
+      return `<figure class="my-5"><img src="${cleanSrc.replace(/"/g, '&quot;')}" alt="${safeAlt}" class="max-w-full rounded-xl border border-black/10 dark:border-white/10" /></figure>`;
+    }
+    return `<figure class="my-5"><img src="" data-lne-asset="${cleanSrc.replace(/"/g, '&quot;')}" alt="${safeAlt}" class="max-w-full rounded-xl border border-black/10 dark:border-white/10" /></figure>`;
   });
 
   // 4. Wikilinks: [[Target|Alias]] or [[Target]]

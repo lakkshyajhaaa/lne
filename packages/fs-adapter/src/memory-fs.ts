@@ -1,7 +1,7 @@
 import { FileNode } from '@lne/core';
 import { IFilesystemAdapter, FileStat, FileChangeEvent } from './interface.js';
 
-interface MemoryEntry {
+export interface MemoryEntry {
   path: string;
   name: string;
   isDirectory: boolean;
@@ -11,8 +11,8 @@ interface MemoryEntry {
 }
 
 export class MemoryFilesystemAdapter implements IFilesystemAdapter {
-  private entries = new Map<string, MemoryEntry>();
-  private listeners = new Set<(event: FileChangeEvent) => void>();
+  protected entries = new Map<string, MemoryEntry>();
+  protected listeners = new Set<(event: FileChangeEvent) => void>();
 
   constructor() {
     // Root directory always exists
@@ -25,7 +25,7 @@ export class MemoryFilesystemAdapter implements IFilesystemAdapter {
     });
   }
 
-  private normalizePath(p: string): string {
+  protected normalizePath(p: string): string {
     let clean = p.replace(/\\/g, '/').trim();
     if (!clean.startsWith('/')) {
       clean = '/' + clean;
@@ -37,18 +37,18 @@ export class MemoryFilesystemAdapter implements IFilesystemAdapter {
     return clean;
   }
 
-  private getParentPath(p: string): string {
+  protected getParentPath(p: string): string {
     const parts = p.split('/').filter(Boolean);
     if (parts.length <= 1) return '/';
     return '/' + parts.slice(0, -1).join('/');
   }
 
-  private getName(p: string): string {
+  protected getName(p: string): string {
     const parts = p.split('/').filter(Boolean);
     return parts[parts.length - 1] || '';
   }
 
-  private emitChange(event: FileChangeEvent): void {
+  protected emitChange(event: FileChangeEvent): void {
     for (const listener of this.listeners) {
       try {
         listener(event);

@@ -1,0 +1,17 @@
+{
+  "name": "ln(e) — Local-First Knowledge & Canvas Workspace",
+  "short_name": "ln(e)",
+  "description": "Local-first Markdown, LaTeX math, .lnecanvas diagramming, Git sync, and live collaborative workspace.",
+  "start_url": "/#/workspace",
+  "display": "standalone",
+  "background_color": "#171717",
+  "theme_color": "#171717",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

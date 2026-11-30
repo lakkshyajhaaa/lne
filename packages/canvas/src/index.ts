@@ -8,6 +8,7 @@ export * from './geometry/point.js';
 export * from './geometry/bounds.js';
 export * from './geometry/hit-test.js';
 export * from './geometry/curves.js';
+export * from './geometry/arrow-path.js';
 export * from './geometry/handles.js';
 export * from './geometry/snapping.js';
 export * from './viewport/camera.js';

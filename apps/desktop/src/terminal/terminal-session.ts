@@ -47,6 +47,10 @@ export class TerminalSessionManager {
     this.activeSessionId = defaultSession.id;
   }
 
+  public setGitAdapter(git: IGitAdapter): void {
+    this.git = git;
+  }
+
   public getSessions(): TerminalSession[] {
     return Array.from(this.sessions.values());
   }
@@ -242,13 +246,42 @@ Start typing notes...
 
         if (sub === 'push') {
           const res = await this.git.push('/');
+          await this.onRefresh();
           log(res.output, res.success ? 'success' : 'error');
           return;
         }
 
         if (sub === 'pull') {
           const res = await this.git.pull('/');
+          await this.onRefresh();
           log(res.output, res.success ? 'success' : 'error');
+          return;
+        }
+
+        if (sub === 'fetch') {
+          if (this.git.fetch) {
+            const res = await this.git.fetch('/');
+            log(res.output, 'info');
+          } else {
+            log('Fetch not supported on active adapter.', 'info');
+          }
+          return;
+        }
+
+        if (sub === 'rollback') {
+          const sha = args[1];
+          const mode = args.includes('--hard') ? 'reset' : 'revert';
+          if (!sha) {
+            log('Usage: lne rollback <commit-sha> [--hard]', 'error');
+            return;
+          }
+          if (!this.git.rollbackToCommit) {
+            log('Rollback not supported on active adapter.', 'error');
+            return;
+          }
+          const res = await this.git.rollbackToCommit('/', sha, mode);
+          await this.onRefresh();
+          log(res.output, 'success');
           return;
         }
 
@@ -312,14 +345,144 @@ Start typing notes...
           return;
         }
 
+        if (sub === 'add' || sub === 'stage') {
+          const target = args.slice(1).join(' ');
+          if (!target || target === '.' || target === '-A' || target === '--all') {
+            await this.git.stageAll('/');
+            log('Staged all workspace changes.', 'success');
+          } else {
+            await this.git.stageFile('/', target);
+            log(`Staged ${target}`, 'success');
+          }
+          return;
+        }
+
+        if (sub === 'discard' || sub === 'restore') {
+          const target = args.slice(1).join(' ');
+          if (!target) {
+            log('Usage: git restore <file>', 'error');
+            return;
+          }
+          if (this.git.discardFile) {
+            await this.git.discardFile('/', target);
+            await this.onRefresh();
+            log(`Restored ${target} to last committed state.`, 'success');
+          }
+          return;
+        }
+
+        if (sub === 'branch') {
+          if (args[1] === '-d' || args[1] === '-D') {
+            const target = args[2];
+            if (!target) {
+              log('Usage: git branch -d <branch>', 'error');
+              return;
+            }
+            if (this.git.deleteBranch) {
+              await this.git.deleteBranch('/', target);
+              log(`Deleted branch ${target}`, 'success');
+            }
+            return;
+          }
+          if (args[1]) {
+            await this.git.createBranch('/', args[1]);
+            log(`Created branch ${args[1]}`, 'success');
+            return;
+          }
+          const branches = await this.git.getBranches('/');
+          for (const b of branches.all) {
+            log(`${b === branches.current ? '* ' : '  '}${b}`, b === branches.current ? 'success' : 'output');
+          }
+          return;
+        }
+
+        if (sub === 'checkout') {
+          if (args[1] === '-b' && args[2]) {
+            await this.git.createBranch('/', args[2]);
+            await this.git.checkoutBranch('/', args[2]);
+            await this.onRefresh();
+            log(`Switched to new branch '${args[2]}'`, 'success');
+            return;
+          }
+          const target = args[1];
+          if (!target) {
+            log('Usage: git checkout [-b] <branch>', 'error');
+            return;
+          }
+          await this.git.checkoutBranch('/', target);
+          await this.onRefresh();
+          log(`Switched to branch '${target}'`, 'success');
+          return;
+        }
+
+        if (sub === 'revert') {
+          const sha = args[1];
+          if (!sha) {
+            log('Usage: git revert <commit-sha>', 'error');
+            return;
+          }
+          if (!this.git.rollbackToCommit) {
+            log('Revert not supported on active adapter.', 'error');
+            return;
+          }
+          const res = await this.git.rollbackToCommit('/', sha, 'revert');
+          await this.onRefresh();
+          log(res.output, 'success');
+          return;
+        }
+
+        if (sub === 'reset') {
+          const sha = args.find((a) => a !== 'reset' && !a.startsWith('-'));
+          if (!sha) {
+            log('Usage: git reset --hard <commit-sha>', 'error');
+            return;
+          }
+          if (!this.git.rollbackToCommit) {
+            log('Reset not supported on active adapter.', 'error');
+            return;
+          }
+          const res = await this.git.rollbackToCommit('/', sha, 'reset');
+          await this.onRefresh();
+          log(res.output, 'success');
+          return;
+        }
+
+        if (sub === 'tag') {
+          const tagName = args[1];
+          if (!tagName) {
+            const tags = this.git.listTags ? await this.git.listTags('/') : [];
+            if (tags.length === 0) log('(no tags)');
+            for (const t of tags) log(`  ${t.name} (${t.sha.slice(0, 7)})`);
+            return;
+          }
+          if (this.git.createTagOrRelease) {
+            const created = await this.git.createTagOrRelease('/', { tagName, createRelease: false });
+            log(`Created tag ${created.name} @ ${created.sha.slice(0, 7)}`, 'success');
+          }
+          return;
+        }
+
+        if (sub === 'fetch') {
+          if (this.git.fetch) {
+            const res = await this.git.fetch('/');
+            log(res.output, 'info');
+          } else {
+            log('Fetch complete.');
+          }
+          return;
+        }
+
         if (sub === 'push') {
-          const res = await this.git.push('/');
+          const force = args.includes('--force') || args.includes('-f');
+          const res = await this.git.push('/', 'origin', undefined, force);
+          await this.onRefresh();
           log(res.output, res.success ? 'success' : 'error');
           return;
         }
 
         if (sub === 'pull') {
           const res = await this.git.pull('/');
+          await this.onRefresh();
           log(res.output, res.success ? 'success' : 'error');
           return;
         }

@@ -38,13 +38,15 @@ Reference: [[Operating Systems|OS Doc]] and #cs/systems.
     expect(html).toContain('lne-tag');
   });
 
-  it('renders .lnecanvas embeds cleanly with interactive launch button', () => {
-    const md = 'Here is the diagram:\n\n![[Architecture.lnecanvas]]\n\nAnd inline:\n![Data Flow](pipeline.lnecanvas)';
+  it('renders .lnecanvas embeds cleanly with SVG slot and embedded image assets', () => {
+    const md = 'Here is the diagram:\n\n![[Architecture.lnecanvas]]\n\nAnd inline:\n![Data Flow](pipeline.lnecanvas)\n\nImage:\n![[assets/snap.png]]';
     const html = renderMarkdownToHtml(md);
     expect(html).toContain('lne-canvas-embed');
-    expect(html).toContain('Architecture');
+    expect(html).toContain('data-canvas-target="Architecture.lnecanvas"');
+    expect(html).toContain('lne-canvas-svg-slot');
     expect(html).toContain('Data Flow');
     expect(html).toContain('Open Canvas');
+    expect(html).toContain('data-lne-asset="assets/snap.png"');
   });
 
   it('exports to standalone HTML with KaTeX stylesheet link', () => {

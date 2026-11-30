@@ -71,18 +71,69 @@ function validateElement(el: any, index: number): CanvasElement {
   if (typeof s.fillColor !== 'string') s.fillColor = 'none';
   if (typeof s.strokeWidth !== 'number' || s.strokeWidth < 0) s.strokeWidth = 2;
   if (!VALID_STROKE_STYLES.has(s.strokeStyle)) s.strokeStyle = 'solid';
+  if (s.fillStyle !== undefined && !['solid', 'hatch', 'stipple'].includes(s.fillStyle)) {
+    s.fillStyle = 'solid';
+  }
+  if (s.roundness !== undefined && (typeof s.roundness !== 'number' || s.roundness < 0)) {
+    delete s.roundness;
+  }
   if (typeof s.opacity !== 'number' || s.opacity < 0 || s.opacity > 1) s.opacity = 1.0;
 
   // Type-specific validation
+  if (el.type === 'rectangle' || el.type === 'ellipse') {
+    if (el.label !== undefined && typeof el.label !== 'string') {
+      el.label = String(el.label);
+    }
+    if (el.labelAlign !== undefined && !['center', 'top', 'bottom'].includes(el.labelAlign)) {
+      el.labelAlign = 'center';
+    }
+    if (
+      el.type === 'rectangle' &&
+      el.cornerRadius !== undefined &&
+      (typeof el.cornerRadius !== 'number' || !Number.isFinite(el.cornerRadius) || el.cornerRadius < 0)
+    ) {
+      delete el.cornerRadius;
+    }
+  }
+
   if (el.type === 'line' || el.type === 'arrow') {
     if (!Array.isArray(el.points) || el.points.length < 2) {
       throw new CanvasValidationError(`${el.type} element '${el.id}' must have at least 2 points`, 'INVALID_LINE_POINTS');
+    }
+    for (const pt of el.points) {
+      if (!pt || typeof pt !== 'object' || typeof pt.x !== 'number' || typeof pt.y !== 'number' || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+        throw new CanvasValidationError(`${el.type} element '${el.id}' contains invalid point coordinates`, 'INVALID_LINE_POINTS');
+      }
+    }
+    if (el.label !== undefined && typeof el.label !== 'string') {
+      el.label = String(el.label);
+    }
+    if (el.curve !== undefined && (typeof el.curve !== 'number' || !Number.isFinite(el.curve))) {
+      delete el.curve;
+    }
+    if (el.curved !== undefined && typeof el.curved !== 'boolean') {
+      el.curved = Boolean(el.curved);
+    }
+    if (el.type === 'line' && el.arrowEnd !== undefined && typeof el.arrowEnd !== 'boolean') {
+      el.arrowEnd = false;
+    }
+    if (el.type === 'arrow') {
+      const validHeads = ['triangle', 'circle', 'bar', 'none'];
+      if (!validHeads.includes(el.endArrowhead)) el.endArrowhead = 'triangle';
+      if (el.startArrowhead !== undefined && !validHeads.includes(el.startArrowhead)) {
+        el.startArrowhead = 'none';
+      }
     }
   }
 
   if (el.type === 'pen') {
     if (!Array.isArray(el.points) || el.points.length < 1) {
       throw new CanvasValidationError(`Pen element '${el.id}' must have at least 1 point`, 'INVALID_PEN_POINTS');
+    }
+    for (const pt of el.points) {
+      if (!pt || typeof pt !== 'object' || typeof pt.x !== 'number' || typeof pt.y !== 'number' || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+        throw new CanvasValidationError(`Pen element '${el.id}' contains invalid point coordinates`, 'INVALID_PEN_POINTS');
+      }
     }
   }
 

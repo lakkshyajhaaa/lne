@@ -1,5 +1,6 @@
 import { CanvasElement, Point2D } from '../model/types.js';
 import { distance, rotatePoint } from './point.js';
+import { sampleLineOrArrowLocalPoints, samplePathWithTangents } from './arrow-path.js';
 
 const DEFAULT_HIT_THRESHOLD = 8; // pixels
 
@@ -80,10 +81,51 @@ export function hitTestElement(el: CanvasElement, queryPoint: Point2D, threshold
     }
 
     case 'line':
-    case 'arrow':
+    case 'arrow': {
+      if (!el.points || el.points.length < 2) {
+        return false;
+      }
+
+      const sampled = sampleLineOrArrowLocalPoints(el, 24);
+      for (let i = 0; i < sampled.length - 1; i++) {
+        const p1: Point2D = { x: el.x + sampled[i].x, y: el.y + sampled[i].y };
+        const p2: Point2D = { x: el.x + sampled[i + 1].x, y: el.y + sampled[i + 1].y };
+        if (distToSegment(localP, p1, p2) <= effectiveThreshold) {
+          return true;
+        }
+      }
+
+      // Allow clicking/double-clicking directly on text hugging above the arrow shaft
+      if (el.label && el.label.trim().length > 0) {
+        const withTangents = samplePathWithTangents(el, 16);
+        if (withTangents.length >= 2) {
+          const totalLen = withTangents[withTangents.length - 1].len;
+          const chordDx = el.points[el.points.length - 1].x - el.points[0].x;
+          const chordDy = el.points[el.points.length - 1].y - el.points[0].y;
+          const reverse = chordDx < -1e-3 || (Math.abs(chordDx) <= 1e-3 && chordDy > 1e-3);
+          const normalSign = reverse ? 1 : -1;
+          const offsetPx = 15 * normalSign;
+          const halfSpan = Math.max(36, el.label.length * 4.5);
+          const midLen = totalLen / 2;
+
+          for (let i = 0; i < withTangents.length - 1; i++) {
+            const s1 = withTangents[i];
+            const s2 = withTangents[i + 1];
+            if (s2.len < midLen - halfSpan || s1.len > midLen + halfSpan) continue;
+            const n1 = { x: el.x + s1.x - s1.ty * offsetPx, y: el.y + s1.y + s1.tx * offsetPx };
+            const n2 = { x: el.x + s2.x - s2.ty * offsetPx, y: el.y + s2.y + s2.tx * offsetPx };
+            if (distToSegment(localP, n1, n2) <= effectiveThreshold + 10) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
     case 'pen': {
       if (!el.points || el.points.length < 2) {
-        if (el.type === 'pen' && el.points && el.points.length === 1) {
+        if (el.points && el.points.length === 1) {
           const pt = { x: el.x + el.points[0].x, y: el.y + el.points[0].y };
           return distance(localP, pt) <= effectiveThreshold;
         }

@@ -29,6 +29,7 @@ export type ArrowheadType = 'none' | 'triangle' | 'circle' | 'bar';
 export interface Binding {
   elementId: string;
   point?: Point2D;
+  gap?: number;
 }
 
 export interface ElementStyle {
@@ -76,6 +77,9 @@ export interface LineElement extends BaseCanvasElement {
   startBinding?: Binding | null;
   endBinding?: Binding | null;
   arrowEnd?: boolean;
+  curve?: number; // Signed perpendicular sagitta in px for quadratic arc
+  curved?: boolean; // Smooth Catmull-Rom spline when 3+ points or curved arc
+  label?: string;
 }
 
 export interface ArrowElement extends BaseCanvasElement {
@@ -85,6 +89,9 @@ export interface ArrowElement extends BaseCanvasElement {
   endArrowhead?: ArrowheadType;
   startBinding?: Binding | null;
   endBinding?: Binding | null;
+  curve?: number; // Signed perpendicular sagitta in px for quadratic arc
+  curved?: boolean; // Smooth Catmull-Rom spline when 3+ points or curved arc
+  label?: string;
 }
 
 export interface PenElement extends BaseCanvasElement {

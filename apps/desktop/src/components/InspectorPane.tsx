@@ -6,7 +6,7 @@ import {
   Hash,
   Clock,
   FileText,
-  X
+  X,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 
@@ -26,70 +26,70 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
     }
   };
 
+  const tabClass = (active: boolean) =>
+    `h-7 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap ws-transition ${
+      active
+        ? 'bg-[var(--ws-active-bg)] text-[var(--ws-active-text)]'
+        : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]/60'
+    }`;
+
+  const wordCount = activeDoc?.body.trim() ? activeDoc.body.trim().split(/\s+/).length : 0;
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+
   return (
-    <aside className="w-64 border-l border-[#171717]/10 dark:border-white/10 bg-[#F7F5F0]/70 dark:bg-[#1A1A18] flex flex-col shrink-0 select-none text-xs transition-colors duration-200">
+    <aside className="w-[280px] h-full border-l border-[var(--ws-border)] bg-[var(--ws-bg-deep)] flex flex-col shrink-0 select-none text-xs ws-transition">
       {/* 1. Header & Tab Switcher */}
-      <div className="p-3 border-b border-[#171717]/10 dark:border-white/10 flex items-center justify-between gap-1.5">
-        <div className="flex items-center bg-[#FFFFFF] dark:bg-[#252522] p-1 rounded-full border border-[#171717]/10 dark:border-white/10 flex-1 gap-1 shadow-xs font-sans">
+      <div className="p-3 border-b border-[var(--ws-border)] flex items-center justify-between gap-2">
+        <div className="flex items-center bg-[var(--ws-surface)] dark:bg-[#20201D] p-1 rounded-[10px] border border-[var(--ws-border)] flex-1 gap-1 min-w-0">
           <button
             onClick={() => setActiveTab('outline')}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full transition-all ${
-              activeTab === 'outline'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white font-medium'
-            }`}
-            title="Document Outline"
+            className={`px-2 ${tabClass(activeTab === 'outline')}`}
+            title="Document outline"
           >
-            <List className="w-3.5 h-3.5" />
-            <span className="text-[11px]">Outline</span>
+            <List className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>Outline</span>
           </button>
 
           <button
             onClick={() => setActiveTab('backlinks')}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full transition-all ${
-              activeTab === 'backlinks'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white font-medium'
-            }`}
-            title="Incoming Backlinks"
+            className={`flex-1 px-1.5 ${tabClass(activeTab === 'backlinks')}`}
+            title="Incoming links"
           >
-            <Link2 className="w-3.5 h-3.5" />
-            <span className="text-[11px]">Links ({backlinks.length})</span>
+            <Link2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span className="tabular-nums">Links ({backlinks.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('properties')}
-            className={`p-1.5 rounded-full transition-all ${
-              activeTab === 'properties'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white'
-            }`}
-            title="Document Properties"
+            className={`w-7 shrink-0 ${tabClass(activeTab === 'properties')}`}
+            title="Document properties"
           >
-            <Sliders className="w-3.5 h-3.5" />
+            <Sliders className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
         <button
           onClick={handleClose}
-          className="p-1.5 hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/50 dark:text-white/50 hover:text-[#171717] dark:hover:text-white rounded-full transition-colors ml-1"
-          title="Close Outline & Backlinks"
+          className="w-7 h-7 shrink-0 flex items-center justify-center hover:bg-[var(--ws-raised)] text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] rounded-lg ws-transition"
+          title="Close inspector"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
       {/* 2. Panel Content */}
-      <div className="flex-1 overflow-y-auto p-3.5">
+      <div className="flex-1 overflow-y-auto p-4">
         {/* OUTLINE TAB */}
         {activeTab === 'outline' && (
           <div>
-            <div className="text-[11px] font-bold text-[#171717]/50 dark:text-white/40 tracking-wider mb-2 flex items-center justify-between">
-              <span>OUTLINE</span>
-              <span className="text-[#FF5B18] font-mono">{activeDoc?.headings.length || 0}</span>
+            <div className="text-xs font-medium text-[var(--ws-text-muted)] mb-2 flex items-center justify-between">
+              <span>Outline</span>
+              <span className="font-mono text-[var(--ws-text-secondary)] tabular-nums">
+                {activeDoc?.headings.length || 0}
+              </span>
             </div>
             {activeDoc?.headings && activeDoc.headings.length > 0 ? (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-0.5">
                 {activeDoc.headings.map((h, i) => (
                   <div
                     key={`${h.id}-${i}`}
@@ -98,7 +98,6 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
                       if (el) {
                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       } else {
-                        // In Editor mode: find corresponding line in CodeMirror and scroll to it
                         const cmLines = document.querySelectorAll('.cm-line');
                         for (const line of cmLines) {
                           if (line.textContent && line.textContent.includes(h.text)) {
@@ -109,15 +108,15 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
                       }
                     }}
                     style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
-                    className="py-1.5 px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#171717] dark:text-[#F7F5F0] hover:text-[#FF5B18] cursor-pointer truncate transition-colors text-xs font-medium"
+                    className="h-8 flex items-center pr-2 rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] cursor-pointer truncate ws-transition text-[13px]"
                   >
-                    {h.text}
+                    <span className="truncate">{h.text}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-[#171717]/40 dark:text-white/40 italic py-4 text-xs text-center">
-                No headings found in document
+              <div className="text-[var(--ws-text-muted)] py-6 text-xs text-center">
+                No headings in document
               </div>
             )}
           </div>
@@ -126,31 +125,31 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
         {/* BACKLINKS TAB */}
         {activeTab === 'backlinks' && (
           <div>
-            <div className="text-[11px] font-bold text-[#171717]/50 dark:text-white/40 tracking-wider mb-2 flex items-center justify-between">
-              <span>INCOMING MENTIONS</span>
-              <span className="text-[#FF5B18] font-mono">{backlinks.length}</span>
+            <div className="text-xs font-medium text-[var(--ws-text-muted)] mb-2 flex items-center justify-between">
+              <span>Incoming links</span>
+              <span className="font-mono text-[var(--ws-text-secondary)] tabular-nums">{backlinks.length}</span>
             </div>
             {backlinks.length > 0 ? (
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2">
                 {backlinks.map((b, i) => (
                   <div
                     key={`${b.sourcePath}-${i}`}
                     onClick={() => openFile(b.sourcePath)}
-                    className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 hover:border-[#171717] dark:hover:border-white cursor-pointer transition-colors group shadow-xs"
+                    className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] cursor-pointer ws-transition group"
                   >
-                    <div className="flex items-center gap-1.5 text-[#FF5B18] font-bold mb-1 truncate text-xs group-hover:underline">
-                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <div className="flex items-center gap-2 text-[var(--ws-text-primary)] font-medium mb-1.5 truncate text-xs group-hover:text-[var(--ws-accent)] ws-transition">
+                      <FileText className="w-4 h-4 shrink-0 text-[var(--ws-text-muted)]" strokeWidth={1.5} />
                       <span className="truncate">{b.sourceTitle}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#171717]/70 dark:text-white/70 bg-[#F7F5F0] dark:bg-[#171717] p-2 rounded-xl border border-[#171717]/5 dark:border-white/5 line-clamp-2 leading-relaxed">
+                    <div className="text-xs font-mono text-[var(--ws-text-secondary)] bg-[var(--ws-bg)] p-2 rounded-md border border-[var(--ws-border)] line-clamp-2 leading-relaxed">
                       {b.contextSnippet}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-[#171717]/40 dark:text-white/40 italic py-4 text-xs text-center">
-                No incoming backlinks found for this note
+              <div className="text-[var(--ws-text-muted)] py-6 text-xs text-center">
+                No incoming links
               </div>
             )}
           </div>
@@ -158,44 +157,46 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
 
         {/* PROPERTIES TAB */}
         {activeTab === 'properties' && (
-          <div className="flex flex-col gap-3 font-sans">
-            <div className="text-[11px] font-bold text-[#171717]/50 dark:text-white/40 tracking-wider">
-              PROPERTIES
+          <div className="flex flex-col gap-3">
+            <div className="text-xs font-medium text-[var(--ws-text-muted)]">
+              Properties
             </div>
 
-            {/* Title */}
-            <div className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 shadow-xs">
-              <span className="text-[#171717]/40 dark:text-white/40 text-[10px] uppercase font-bold tracking-wider">Title</span>
-              <div className="text-[#171717] dark:text-[#F7F5F0] font-sans font-bold text-sm mt-0.5">{activeDoc?.title}</div>
+            <div className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)]">
+              <span className="text-[var(--ws-text-muted)] text-xs">Title</span>
+              <div className="text-[var(--ws-text-primary)] font-medium text-[13px] mt-1">
+                {activeDoc?.title}
+              </div>
             </div>
 
-            {/* Tags */}
-            <div className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 shadow-xs">
-              <span className="text-[#171717]/40 dark:text-white/40 text-[10px] uppercase font-bold tracking-wider">Tags</span>
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
+            <div className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)]">
+              <span className="text-[var(--ws-text-muted)] text-xs">Tags</span>
+              <div className="flex flex-wrap gap-1.5 mt-2">
                 {activeDoc?.tags && activeDoc.tags.length > 0 ? (
                   activeDoc.tags.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#B6DD91]/30 border border-[#B6DD91] text-[#2E5516] dark:text-[#B6DD91] font-mono text-[10px] font-semibold"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--ws-raised)] border border-[var(--ws-border)] text-[var(--ws-text-secondary)] font-mono text-[11px]"
                     >
-                      <Hash className="w-2.5 h-2.5" />
+                      <Hash className="w-3 h-3 text-[var(--ws-text-muted)]" strokeWidth={1.5} />
                       {t}
                     </span>
                   ))
                 ) : (
-                  <span className="text-[#171717]/40 dark:text-white/40 italic text-[11px]">No tags assigned</span>
+                  <span className="text-[var(--ws-text-muted)] text-xs">None</span>
                 )}
               </div>
             </div>
 
-            {/* Aliases */}
             {activeDoc?.frontmatter.aliases && (
-              <div className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 shadow-xs">
-                <span className="text-[#171717]/40 dark:text-white/40 text-[10px] uppercase font-bold tracking-wider">Aliases</span>
-                <div className="flex flex-wrap gap-1 mt-1.5">
+              <div className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)]">
+                <span className="text-[var(--ws-text-muted)] text-xs">Aliases</span>
+                <div className="flex flex-wrap gap-1.5 mt-2">
                   {activeDoc.frontmatter.aliases.map((a) => (
-                    <span key={a} className="px-2 py-0.5 rounded-full bg-[#B8DDE0]/30 border border-[#B8DDE0] text-[#194C52] dark:text-[#B8DDE0] font-mono text-[10px]">
+                    <span
+                      key={a}
+                      className="px-2 py-0.5 rounded-md bg-[var(--ws-raised)] border border-[var(--ws-border)] text-[var(--ws-text-secondary)] font-mono text-[11px]"
+                    >
                       {a}
                     </span>
                   ))}
@@ -203,21 +204,19 @@ export const InspectorPane: React.FC<InspectorPaneProps> = ({ onClose }) => {
               </div>
             )}
 
-            {/* Path */}
-            <div className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 shadow-xs">
-              <span className="text-[#171717]/40 dark:text-white/40 text-[10px] uppercase font-bold tracking-wider">Path</span>
-              <div className="font-mono text-[10px] text-[#171717]/70 dark:text-white/70 break-all mt-1">
+            <div className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)]">
+              <span className="text-[var(--ws-text-muted)] text-xs">Path</span>
+              <div className="font-mono text-[11px] text-[var(--ws-text-secondary)] break-all mt-1">
                 {activeDoc?.path}
               </div>
             </div>
 
-            {/* Reading stats */}
-            <div className="pt-2 border-t border-[#171717]/10 dark:border-white/10 flex items-center justify-between text-[#171717]/50 dark:text-white/40 text-[11px]">
+            <div className="pt-3 border-t border-[var(--ws-border)] flex items-center justify-between text-[var(--ws-text-muted)] text-xs font-mono tabular-nums">
               <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                ~{Math.ceil((activeDoc?.body.split(/\s+/).length || 0) / 200)} min read
+                <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                {readMinutes} min read
               </span>
-              <span>{activeDoc?.body.split(/\s+/).length || 0} words</span>
+              <span>{wordCount} words</span>
             </div>
           </div>
         )}

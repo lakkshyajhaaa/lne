@@ -233,6 +233,41 @@ export class SceneGraph {
   }
 
   /**
+   * Computes perimeter anchor point on `target` along the ray toward `towardWorldPoint`,
+   * preserving a clean gap so arrows attach neatly to shape edges rather than overlapping labels.
+   */
+  public getShapeAnchorPoint(
+    target: CanvasElement,
+    towardWorldPoint: { x: number; y: number },
+    gap: number = 4
+  ): { x: number; y: number } {
+    const cx = target.x + target.width / 2;
+    const cy = target.y + target.height / 2;
+    const dx = towardWorldPoint.x - cx;
+    const dy = towardWorldPoint.y - cy;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-3) {
+      return { x: cx, y: cy };
+    }
+
+    const ux = dx / len;
+    const uy = dy / len;
+    const halfW = Math.max(1, target.width / 2) + gap;
+    const halfH = Math.max(1, target.height / 2) + gap;
+
+    if (target.type === 'ellipse') {
+      const denom = Math.hypot(ux / halfW, uy / halfH) || 1;
+      const t = 1 / denom;
+      return { x: cx + ux * t, y: cy + uy * t };
+    }
+
+    const tx = Math.abs(ux) > 1e-6 ? halfW / Math.abs(ux) : Infinity;
+    const ty = Math.abs(uy) > 1e-6 ? halfH / Math.abs(uy) : Infinity;
+    const t = Math.min(tx, ty);
+    return { x: cx + ux * t, y: cy + uy * t };
+  }
+
+  /**
    * Arrow auto-binding updater: when elements move, updates bound arrows
    */
   public updateArrowBindings(movedElementIds: string[]): void {
@@ -242,12 +277,15 @@ export class SceneGraph {
       if (el.type === 'line' || el.type === 'arrow') {
         let changed = false;
         const line = el as any;
+        if (!line.points || line.points.length < 2) continue;
 
         if (line.startBinding && movedSet.has(line.startBinding.elementId)) {
           const target = this.elementsById.get(line.startBinding.elementId);
           if (target) {
-            const targetCenter = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
-            line.points[0] = { x: targetCenter.x - line.x, y: targetCenter.y - line.y };
+            const pNext = line.points[1];
+            const toward = { x: line.x + pNext.x, y: line.y + pNext.y };
+            const anchor = this.getShapeAnchorPoint(target, toward, line.startBinding.gap ?? 4);
+            line.points[0] = { x: anchor.x - line.x, y: anchor.y - line.y };
             changed = true;
           }
         }
@@ -255,9 +293,11 @@ export class SceneGraph {
         if (line.endBinding && movedSet.has(line.endBinding.elementId)) {
           const target = this.elementsById.get(line.endBinding.elementId);
           if (target) {
-            const targetCenter = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
             const lastIdx = line.points.length - 1;
-            line.points[lastIdx] = { x: targetCenter.x - line.x, y: targetCenter.y - line.y };
+            const pPrev = line.points[lastIdx - 1];
+            const toward = { x: line.x + pPrev.x, y: line.y + pPrev.y };
+            const anchor = this.getShapeAnchorPoint(target, toward, line.endBinding.gap ?? 4);
+            line.points[lastIdx] = { x: anchor.x - line.x, y: anchor.y - line.y };
             changed = true;
           }
         }

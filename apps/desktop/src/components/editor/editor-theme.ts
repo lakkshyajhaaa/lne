@@ -11,41 +11,40 @@ export type EditorWidthMode = 'comfortable' | 'full';
  */
 export function createLneHighlightStyle(isDark: boolean): HighlightStyle {
   return HighlightStyle.define([
-    // Headings: hierarchy through weight and subtle scale
+    // Headings: hierarchy through size and subtle weight
     {
       tag: t.heading1,
-      color: isDark ? '#FFFFFF' : '#171717',
-      fontWeight: '800',
-      fontSize: '1.32em',
+      color: isDark ? '#ededed' : '#171717',
+      fontWeight: '600',
+      fontSize: '1.3em',
     },
     {
       tag: t.heading2,
-      color: isDark ? '#FFFFFF' : '#171717',
-      fontWeight: '700',
-      fontSize: '1.18em',
+      color: isDark ? '#ededed' : '#171717',
+      fontWeight: '600',
+      fontSize: '1.16em',
     },
     {
       tag: t.heading3,
-      color: isDark ? '#F7F5F0' : '#171717',
-      fontWeight: '700',
+      color: isDark ? '#ededed' : '#171717',
+      fontWeight: '500',
       fontSize: '1.08em',
     },
     {
       tag: [t.heading4, t.heading5, t.heading6],
-      color: isDark ? '#E5E3DC' : '#2D2D2D',
-      fontWeight: '600',
+      color: isDark ? '#d4d4d8' : '#27272a',
+      fontWeight: '500',
     },
 
-    // Bold and Italic
+    // Bold and Emphasis (no italic clutter)
     {
       tag: t.strong,
-      fontWeight: '700',
-      color: isDark ? '#FFFFFF' : '#111111',
+      fontWeight: '600',
+      color: isDark ? '#ffffff' : '#171717',
     },
     {
       tag: t.emphasis,
-      fontStyle: 'italic',
-      color: isDark ? '#E0DDD5' : '#333333',
+      color: isDark ? '#d4d4d8' : '#525252',
     },
     {
       tag: t.strikethrough,
@@ -53,10 +52,10 @@ export function createLneHighlightStyle(isDark: boolean): HighlightStyle {
       opacity: '0.6',
     },
 
-    // Links, URLs, and Wikilinks: Precision Coral in light, Warm Yellow in dark
+    // Links, URLs, and Wikilinks
     {
       tag: [t.link, t.url],
-      color: isDark ? '#FFCA08' : '#FF5B18',
+      color: isDark ? '#ffca08' : '#ff5b18',
       textDecoration: 'underline',
       textDecorationColor: isDark ? 'rgba(255, 202, 8, 0.4)' : 'rgba(255, 91, 24, 0.35)',
     },
@@ -64,69 +63,67 @@ export function createLneHighlightStyle(isDark: boolean): HighlightStyle {
     // Lists & List markers
     {
       tag: t.list,
-      color: isDark ? '#FFCA08' : '#FF5B18',
-      fontWeight: '600',
+      color: isDark ? '#ffca08' : '#ff5b18',
+      fontWeight: '500',
     },
 
     // Blockquotes & Callouts
     {
       tag: t.quote,
-      color: isDark ? '#A6A6A0' : '#575752',
-      fontStyle: 'italic',
+      color: isDark ? '#a1a1a6' : '#525252',
     },
 
     // Code fences & Monospace text
     {
       tag: t.monospace,
-      color: isDark ? '#B8DDE0' : '#0B5C66',
-      backgroundColor: isDark ? 'rgba(184, 221, 224, 0.08)' : 'rgba(11, 92, 102, 0.05)',
-      borderRadius: '3px',
-      padding: '1px 3px',
+      color: isDark ? '#ededed' : '#171717',
+      backgroundColor: isDark ? 'rgba(237, 237, 237, 0.06)' : 'rgba(23, 23, 23, 0.05)',
+      borderRadius: '4px',
+      padding: '1px 4px',
     },
 
     // Frontmatter & Document Metadata
     {
       tag: [t.meta, t.documentMeta, t.processingInstruction],
-      color: isDark ? '#7E7E78' : '#8C8C84',
+      color: isDark ? '#85858b' : '#737373',
     },
 
     // Content separators (hr, ---)
     {
       tag: t.contentSeparator,
-      color: isDark ? 'rgba(247, 245, 240, 0.25)' : 'rgba(23, 23, 23, 0.25)',
-      fontWeight: '600',
+      color: isDark ? 'rgba(237, 237, 237, 0.22)' : 'rgba(23, 23, 23, 0.22)',
+      fontWeight: '500',
     },
 
     // Syntax punctuation & brackets
     {
       tag: [t.punctuation, t.bracket, t.separator],
-      color: isDark ? '#787872' : '#999990',
+      color: isDark ? '#85858b' : '#737373',
     },
 
     // Keywords, operators, booleans
     {
       tag: [t.keyword, t.definitionKeyword, t.controlKeyword, t.bool],
-      color: isDark ? '#F47B58' : '#D44000',
+      color: isDark ? '#f47b58' : '#d9460b',
       fontWeight: '500',
     },
 
     // Strings
     {
       tag: [t.string, t.character],
-      color: isDark ? '#B6DD91' : '#2D6B1D',
+      color: isDark ? '#4cc38a' : '#16a34a',
     },
 
     // Numbers
     {
       tag: t.number,
-      color: isDark ? '#FFCA08' : '#B8860B',
+      color: isDark ? '#e5b567' : '#b45309',
     },
 
     // Comments
     {
       tag: [t.comment, t.lineComment, t.blockComment],
-      color: isDark ? '#6E6E68' : '#9E9E94',
-      fontStyle: 'italic',
+      color: isDark ? '#73737a' : '#737373',
     },
   ]);
 }
@@ -142,10 +139,10 @@ export function createLneEditorTheme(isDark: boolean, widthMode: EditorWidthMode
     '&': {
       height: '100%',
       fontFamily: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-      fontSize: '14.5px',
-      letterSpacing: '-0.01em',
+      fontSize: '14px',
+      letterSpacing: '0em',
       backgroundColor: 'transparent',
-      color: isDark ? '#F7F5F0' : '#171717',
+      color: isDark ? '#ededed' : '#171717',
     },
     '.cm-scroller': {
       fontFamily: 'inherit',
@@ -155,42 +152,43 @@ export function createLneEditorTheme(isDark: boolean, widthMode: EditorWidthMode
       justifyContent: 'center',
     },
     '.cm-content': {
-      width: widthMode === 'comfortable' ? '100%' : '100%',
+      width: '100%',
       maxWidth: widthMode === 'comfortable' ? '920px' : 'none',
       padding: '40px 24px 140px 16px',
-      caretColor: isDark ? '#FFCA08' : '#FF5B18',
+      caretColor: isDark ? '#ffca08' : '#ff5b18',
     },
     '.cm-line': {
       padding: '0 4px',
     },
     '.cm-cursor': {
-      borderLeftWidth: '2.5px',
-      borderLeftColor: isDark ? '#FFCA08' : '#FF5B18',
+      borderLeftWidth: '2px',
+      borderLeftColor: isDark ? '#ffca08' : '#ff5b18',
     },
     '.cm-selectionBackground, .cm-content ::selection': {
-      backgroundColor: isDark ? 'rgba(255, 202, 8, 0.28) !important' : 'rgba(255, 202, 8, 0.32) !important',
+      backgroundColor: isDark ? 'rgba(255, 202, 8, 0.25) !important' : 'rgba(255, 202, 8, 0.3) !important',
     },
     '.cm-activeLine': {
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(23, 23, 23, 0.02)',
+      backgroundColor: isDark ? 'rgba(247, 245, 240, 0.03)' : 'rgba(23, 23, 23, 0.025)',
       borderRadius: '4px',
     },
     '.cm-gutters': {
       backgroundColor: 'transparent',
-      borderRight: `1px solid ${isDark ? 'rgba(247, 245, 240, 0.07)' : 'rgba(23, 23, 23, 0.07)'}`,
-      color: isDark ? 'rgba(247, 245, 240, 0.28)' : 'rgba(23, 23, 23, 0.32)',
+      borderRight: `1px solid ${isDark ? 'rgba(247, 245, 240, 0.08)' : 'rgba(23, 23, 23, 0.08)'}`,
+      color: isDark ? '#8a8a85' : '#737373',
       fontFamily: 'inherit',
       fontSize: '12px',
+      fontVariantNumeric: 'tabular-nums',
       paddingTop: '40px',
       paddingBottom: '140px',
-      paddingRight: '14px',
-      paddingLeft: '10px',
-      minWidth: '42px',
+      paddingRight: '12px',
+      paddingLeft: '12px',
+      minWidth: '44px',
       userSelect: 'none',
     },
     '.cm-activeLineGutter': {
       backgroundColor: 'transparent',
-      color: isDark ? '#FFCA08' : '#FF5B18',
-      fontWeight: '700',
+      color: isDark ? '#ffca08' : '#ff5b18',
+      fontWeight: '500',
     },
     '&.cm-focused': {
       outline: 'none',

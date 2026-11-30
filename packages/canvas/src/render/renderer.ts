@@ -1,10 +1,25 @@
-import { Bounds2D, CanvasElement, CanvasGridMode, CanvasThemeMode, Point2D } from '../model/types.js';
+import { ArrowheadType, Bounds2D, CanvasElement, CanvasGridMode, CanvasThemeMode, Point2D } from '../model/types.js';
 import { Camera } from '../viewport/camera.js';
 import { SceneGraph } from '../scene/scene-graph.js';
 import { boundsFromElement, combineBounds, createBounds } from '../geometry/bounds.js';
 import { drawSmoothPath } from '../geometry/curves.js';
+import {
+  evaluatePathAtArcLength,
+  getEffectiveCurve,
+  getLineOrArrowCurveApexWorld,
+  getLineOrArrowEndTangents,
+  getQuadraticControlPoint,
+  LinearElement,
+  localPointToWorld,
+  samplePathWithTangents,
+} from '../geometry/arrow-path.js';
 import { getBoundingBoxHandles, getRotationHandlePoint } from '../geometry/handles.js';
 import { SnapGuide } from '../geometry/snapping.js';
+import {
+  resolveContainerLabelColor,
+  resolvePatternInkColor,
+  resolveThemeStrokeColor,
+} from './color-utils.js';
 
 export interface LaserPoint {
   x: number;
@@ -185,7 +200,7 @@ export class CanvasRenderer {
     if (this.transparentBackground) return;
 
     const isDark = this.theme === 'dark';
-    ctx.fillStyle = this.backgroundColorOverride ?? (isDark ? '#1A1A18' : '#F7F5F0');
+    ctx.fillStyle = this.backgroundColorOverride ?? (isDark ? '#1C1C1A' : '#F7F5F0');
     ctx.fillRect(0, 0, this.width, this.height);
 
     if (this.gridMode === 'clean') return;
@@ -235,47 +250,86 @@ export class CanvasRenderer {
     }
   }
 
-  /**
-   * Applies precision architectural fills (cross-hatch or stipple)
-   */
-  private applyArchitecturalFill(
+  private traceShapePath(
     ctx: CanvasRenderingContext2D,
     el: CanvasElement,
     halfW: number,
     halfH: number
   ): void {
+    ctx.beginPath();
+    if (el.type === 'rectangle') {
+      const roundness = el.cornerRadius ?? el.style.roundness ?? 12;
+      const clampedRadius = Math.min(roundness, halfW, halfH);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(-halfW, -halfH, el.width, el.height, clampedRadius);
+      } else {
+        ctx.rect(-halfW, -halfH, el.width, el.height);
+      }
+    } else if (el.type === 'ellipse') {
+      ctx.ellipse(0, 0, Math.max(0.1, halfW), Math.max(0.1, halfH), 0, 0, Math.PI * 2);
+    }
+  }
+
+  /**
+   * Applies precision architectural fills (solid, diagonal hatch, or stipple)
+   * without leaving unclipped pattern subpaths behind.
+   */
+  private applyArchitecturalFill(
+    ctx: CanvasRenderingContext2D,
+    el: CanvasElement,
+    halfW: number,
+    halfH: number,
+    resolvedStroke: string
+  ): void {
     const fillStyle = el.style.fillStyle || 'solid';
     const fillColor = el.style.fillColor;
-
-    if (!fillColor || fillColor === 'none') return;
+    const hasFillColor = Boolean(fillColor) && fillColor !== 'none';
 
     if (fillStyle === 'solid') {
-      ctx.fill();
+      if (hasFillColor) {
+        ctx.fillStyle = fillColor!;
+        ctx.fill();
+      }
       return;
     }
 
     ctx.save();
     ctx.clip();
 
+    if (hasFillColor) {
+      ctx.save();
+      ctx.globalAlpha *= 0.4;
+      ctx.fillStyle = fillColor!;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const patternInk = resolvePatternInkColor(fillColor, resolvedStroke, this.theme);
+
     if (fillStyle === 'hatch') {
-      // 45-degree technical architectural cross-hatch
-      ctx.strokeStyle = fillColor === '#252522' || fillColor === '#171717' ? (this.theme === 'dark' ? '#F7F5F0' : '#171717') : fillColor;
-      ctx.lineWidth = 1;
+      // 45-degree technical architectural hatch strictly clipped to the shape
+      ctx.save();
+      ctx.globalAlpha *= 0.65;
+      ctx.strokeStyle = patternInk;
+      ctx.lineWidth = 1.2;
       ctx.setLineDash([]);
       const step = 8;
       const span = halfW + halfH + 20;
 
       ctx.beginPath();
-      for (let x = -span; x < span; x += step) {
+      for (let x = -span; x <= span; x += step) {
         ctx.moveTo(x - span, -span);
         ctx.lineTo(x + span, span);
       }
       ctx.stroke();
+      ctx.restore();
     } else if (fillStyle === 'stipple') {
       // Modernist pointillist stipple fill
-      ctx.fillStyle = fillColor === '#252522' || fillColor === '#171717' ? (this.theme === 'dark' ? '#F7F5F0' : '#171717') : fillColor;
+      ctx.save();
+      ctx.globalAlpha *= 0.72;
+      ctx.fillStyle = patternInk;
       const step = 8;
-      const radius = 1;
+      const radius = 1.1;
 
       ctx.beginPath();
       for (let x = -halfW; x <= halfW; x += step) {
@@ -285,6 +339,7 @@ export class CanvasRenderer {
         }
       }
       ctx.fill();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -307,8 +362,9 @@ export class CanvasRenderer {
     }
 
     const strokeWidth = el.style.strokeWidth || 2;
+    const resolvedStroke = resolveThemeStrokeColor(el.style.strokeColor, this.theme);
     ctx.lineWidth = strokeWidth;
-    ctx.strokeStyle = el.style.strokeColor || '#171717';
+    ctx.strokeStyle = resolvedStroke;
     ctx.fillStyle = el.style.fillColor || 'none';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -325,100 +381,75 @@ export class CanvasRenderer {
     const halfH = el.height / 2;
 
     switch (el.type) {
-      case 'rectangle': {
-        const roundness = el.cornerRadius ?? el.style.roundness ?? 12;
-        const clampedRadius = Math.min(roundness, halfW, halfH);
-
-        ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(-halfW, -halfH, el.width, el.height, clampedRadius);
-        } else {
-          ctx.rect(-halfW, -halfH, el.width, el.height);
-        }
-
-        this.applyArchitecturalFill(ctx, el, halfW, halfH);
-
-        if (el.style.strokeColor && el.style.strokeColor !== 'none' && strokeWidth > 0) {
-          ctx.stroke();
-        }
-
-        // Render Container Bound Text / Math Label
-        const rectEl = el as any;
-        if (rectEl.label) {
-          ctx.save();
-          const fontSize = 15;
-          ctx.font = `600 ${fontSize}px Manrope, system-ui, sans-serif`;
-          ctx.fillStyle = el.style.strokeColor || (this.theme === 'dark' ? '#F7F5F0' : '#171717');
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(rectEl.label, 0, 0);
-          ctx.restore();
-        }
-        break;
-      }
-
+      case 'rectangle':
       case 'ellipse': {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, Math.max(0.1, halfW), Math.max(0.1, halfH), 0, 0, Math.PI * 2);
+        this.traceShapePath(ctx, el, halfW, halfH);
+        this.applyArchitecturalFill(ctx, el, halfW, halfH, resolvedStroke);
 
-        this.applyArchitecturalFill(ctx, el, halfW, halfH);
-
-        if (el.style.strokeColor && el.style.strokeColor !== 'none' && strokeWidth > 0) {
+        // Re-trace shape path so border stroke outlines the shape rather than hatch subpaths
+        if (resolvedStroke && resolvedStroke !== 'none' && strokeWidth > 0) {
+          this.traceShapePath(ctx, el, halfW, halfH);
           ctx.stroke();
         }
 
-        // Render Container Bound Text / Math Label
-        const ellipseEl = el as any;
-        if (ellipseEl.label) {
-          ctx.save();
-          const fontSize = 15;
-          ctx.font = `600 ${fontSize}px Manrope, system-ui, sans-serif`;
-          ctx.fillStyle = el.style.strokeColor || (this.theme === 'dark' ? '#F7F5F0' : '#171717');
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(ellipseEl.label, 0, 0);
-          ctx.restore();
+        if (el.label) {
+          this.drawContainerLabel(ctx, el.label, el.labelAlign, resolvedStroke, el.style.fillColor, el.style.fillStyle, halfH);
         }
         break;
       }
 
       case 'line':
       case 'arrow': {
-        const lineEl = el as any;
-        if (lineEl.points && lineEl.points.length >= 2) {
+        if (el.points && el.points.length >= 2) {
           ctx.beginPath();
-          const first = lineEl.points[0];
-          ctx.moveTo(first.x - halfW, first.y - halfH);
+          const first = el.points[0];
+          const curve = el.points.length === 2 ? getEffectiveCurve(el) : 0;
 
-          for (let i = 1; i < lineEl.points.length; i++) {
-            const p = lineEl.points[i];
-            ctx.lineTo(p.x - halfW, p.y - halfH);
+          if (el.points.length === 2 && Math.abs(curve) > 1e-3) {
+            const second = el.points[1];
+            const ctrl = getQuadraticControlPoint(first, second, curve);
+            ctx.moveTo(first.x - halfW, first.y - halfH);
+            ctx.quadraticCurveTo(
+              ctrl.x - halfW,
+              ctrl.y - halfH,
+              second.x - halfW,
+              second.y - halfH
+            );
+          } else if (el.points.length >= 3 && el.curved) {
+            const translatedPoints = el.points.map((p) => ({
+              x: p.x - halfW,
+              y: p.y - halfH,
+            }));
+            drawSmoothPath(ctx, translatedPoints);
+          } else {
+            ctx.moveTo(first.x - halfW, first.y - halfH);
+            for (let i = 1; i < el.points.length; i++) {
+              const p = el.points[i];
+              ctx.lineTo(p.x - halfW, p.y - halfH);
+            }
           }
 
-          if (el.style.strokeColor && el.style.strokeColor !== 'none' && strokeWidth > 0) {
+          if (resolvedStroke && resolvedStroke !== 'none' && strokeWidth > 0) {
             ctx.stroke();
           }
 
-          const hasArrow = el.type === 'arrow' || Boolean(lineEl.arrowEnd);
-          if (hasArrow && lineEl.points.length >= 2) {
-            const pLast = lineEl.points[lineEl.points.length - 1];
-            const pPrev = lineEl.points[lineEl.points.length - 2];
-            const angle = Math.atan2(pLast.y - pPrev.y, pLast.x - pPrev.x);
-            const headLength = Math.max(12, strokeWidth * 4);
+          const endHead: ArrowheadType =
+            el.type === 'arrow' ? el.endArrowhead ?? 'triangle' : el.arrowEnd ? 'triangle' : 'none';
+          const startHead: ArrowheadType = el.type === 'arrow' ? el.startArrowhead ?? 'none' : 'none';
+          const { startAngle, endAngle } = getLineOrArrowEndTangents(el);
 
-            ctx.save();
-            ctx.fillStyle = el.style.strokeColor || '#171717';
-            ctx.translate(pLast.x - halfW, pLast.y - halfH);
-            ctx.rotate(angle);
+          if (startHead !== 'none' && resolvedStroke !== 'none') {
+            const p0 = el.points[0];
+            this.drawArrowhead(ctx, p0.x - halfW, p0.y - halfH, startAngle, startHead, resolvedStroke, strokeWidth);
+          }
 
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(-headLength, -headLength * 0.4);
-            ctx.lineTo(-headLength * 0.7, 0);
-            ctx.lineTo(-headLength, headLength * 0.4);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+          if (endHead !== 'none' && resolvedStroke !== 'none') {
+            const pLast = el.points[el.points.length - 1];
+            this.drawArrowhead(ctx, pLast.x - halfW, pLast.y - halfH, endAngle, endHead, resolvedStroke, strokeWidth);
+          }
+
+          if (el.label) {
+            this.drawPathLabel(ctx, el, el.label, resolvedStroke, halfW, halfH, strokeWidth);
           }
         }
         break;
@@ -434,7 +465,7 @@ export class CanvasRenderer {
           }));
 
           drawSmoothPath(ctx, translatedPoints);
-          if (el.style.strokeColor && el.style.strokeColor !== 'none' && strokeWidth > 0) {
+          if (resolvedStroke && resolvedStroke !== 'none' && strokeWidth > 0) {
             ctx.stroke();
           }
         }
@@ -445,7 +476,7 @@ export class CanvasRenderer {
         const fontSize = el.fontSize || 16;
         const fontFamily = el.fontFamily || 'Manrope, system-ui, sans-serif';
         ctx.font = `600 ${fontSize}px ${fontFamily}`;
-        ctx.fillStyle = el.style.strokeColor || (this.theme === 'dark' ? '#F7F5F0' : '#171717');
+        ctx.fillStyle = resolvedStroke === 'none' ? (this.theme === 'dark' ? '#F7F5F0' : '#171717') : resolvedStroke;
         ctx.textAlign = el.textAlign || 'left';
         ctx.textBaseline = 'top';
 
@@ -481,6 +512,188 @@ export class CanvasRenderer {
       ctx.arc(halfW - 6, -halfH + 6, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  private drawContainerLabel(
+    ctx: CanvasRenderingContext2D,
+    label: string,
+    labelAlign: 'center' | 'top' | 'bottom' | undefined,
+    resolvedStroke: string,
+    fillColor: string | undefined,
+    fillStyle: 'solid' | 'hatch' | 'stipple' | undefined,
+    halfH: number
+  ): void {
+    ctx.save();
+    const fontSize = 14;
+    const lineHeight = fontSize * 1.38;
+    const lines = label.split('\n');
+    const totalH = lines.length * lineHeight;
+
+    let startY: number;
+    if (labelAlign === 'top') {
+      startY = -halfH + 14 + lineHeight / 2;
+    } else if (labelAlign === 'bottom') {
+      startY = halfH - 14 - totalH + lineHeight / 2;
+    } else {
+      startY = -totalH / 2 + lineHeight / 2;
+    }
+
+    ctx.font = `600 ${fontSize}px Manrope, system-ui, sans-serif`;
+    ctx.fillStyle = resolveContainerLabelColor(resolvedStroke, fillColor, fillStyle, this.theme);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], 0, startY + i * lineHeight);
+    }
+    ctx.restore();
+  }
+
+  private drawArrowhead(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    angle: number,
+    type: ArrowheadType,
+    strokeColor: string,
+    strokeWidth: number
+  ): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.setLineDash([]);
+    ctx.fillStyle = strokeColor;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = Math.max(1.5, strokeWidth);
+
+    if (type === 'triangle') {
+      const headLength = Math.max(11, strokeWidth * 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-headLength, -headLength * 0.42);
+      ctx.lineTo(-headLength * 0.7, 0);
+      ctx.lineTo(-headLength, headLength * 0.42);
+      ctx.closePath();
+      ctx.fill();
+    } else if (type === 'circle') {
+      const radius = Math.max(4, strokeWidth * 1.8);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type === 'bar') {
+      const barHalf = Math.max(6, strokeWidth * 2.5);
+      ctx.beginPath();
+      ctx.moveTo(0, -barHalf);
+      ctx.lineTo(0, barHalf);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  private drawPathLabel(
+    ctx: CanvasRenderingContext2D,
+    el: LinearElement,
+    label: string,
+    resolvedStroke: string,
+    halfW: number,
+    halfH: number,
+    strokeWidth: number
+  ): void {
+    const rawSamples = samplePathWithTangents(el, 32);
+    if (rawSamples.length < 2) return;
+
+    const chordDx = el.points[el.points.length - 1].x - el.points[0].x;
+    const chordDy = el.points[el.points.length - 1].y - el.points[0].y;
+    const reverse = chordDx < -1e-3 || (Math.abs(chordDx) <= 1e-3 && chordDy > 1e-3);
+    const totalLen = rawSamples[rawSamples.length - 1].len;
+
+    const orderedSamples = reverse
+      ? [...rawSamples]
+          .reverse()
+          .map((s) => ({
+            x: s.x,
+            y: s.y,
+            len: totalLen - s.len,
+            tx: -s.tx,
+            ty: -s.ty,
+          }))
+      : rawSamples;
+
+    ctx.save();
+    const fontSize = 13;
+    const lineHeight = fontSize * 1.3;
+    const lines = label.split('\n');
+    const canvasBg = this.backgroundColorOverride ?? (this.theme === 'dark' ? '#1C1C1A' : '#F7F5F0');
+    const textFill =
+      resolvedStroke === 'none'
+        ? this.theme === 'dark'
+          ? '#F7F5F0'
+          : '#171717'
+        : resolvedStroke;
+
+    ctx.font = `600 ${fontSize}px Manrope, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.setLineDash([]);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const baseNormalOffset = -(12 + strokeWidth / 2);
+
+    for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+      const lineText = lines[lineIdx];
+      if (!lineText) continue;
+
+      const normalOffset = baseNormalOffset - (lines.length - 1 - lineIdx) * lineHeight;
+
+      // Build parallel offset curve parameterized by its own arc length so concave bends never squish glyphs
+      const offsetRaw = orderedSamples.map((s) => ({
+        x: s.x + -s.ty * normalOffset,
+        y: s.y + s.tx * normalOffset,
+        tx: s.tx,
+        ty: s.ty,
+      }));
+      let offsetLen = 0;
+      const offsetSamples = offsetRaw.map((p, idx) => {
+        if (idx > 0) {
+          const prev = offsetRaw[idx - 1];
+          offsetLen += Math.max(0.25, Math.hypot(p.x - prev.x, p.y - prev.y));
+        }
+        return { x: p.x, y: p.y, len: offsetLen, tx: p.tx, ty: p.ty };
+      });
+
+      const chars = Array.from(lineText);
+      const widths = chars.map((ch) => ctx.measureText(ch).width);
+      const lineWidth = widths.reduce((sum, w) => sum + w, 0);
+
+      let cursorS = offsetLen / 2 - lineWidth / 2;
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const cw = widths[i];
+        const charS = cursorS + cw / 2;
+        cursorS += cw;
+
+        const pt = evaluatePathAtArcLength(offsetSamples, charS);
+        const angle = Math.atan2(pt.ty, pt.tx);
+        const drawX = pt.x - halfW;
+        const drawY = pt.y - halfH;
+
+        ctx.save();
+        ctx.translate(drawX, drawY);
+        ctx.rotate(angle);
+        if (canvasBg !== 'transparent') {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = canvasBg;
+          ctx.strokeText(ch, 0, 0);
+        }
+        ctx.fillStyle = textFill;
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      }
     }
 
     ctx.restore();
@@ -600,17 +813,53 @@ export class CanvasRenderer {
         ctx.fillText(degText, rotHandle.x, rotHandle.y - 18);
       }
 
-      // 8 Handles
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 1.5;
+      // Linear Connector Handles vs 8-Way Box Resize Handles
+      const isSingleLinear =
+        selectedElements.length === 1 &&
+        (selectedElements[0].type === 'arrow' || selectedElements[0].type === 'line') &&
+        selectedElements[0].points.length >= 2;
 
-      const handleSize = 7;
-      const handles = getBoundingBoxHandles(screenBounds);
+      if (isSingleLinear) {
+        const linearEl = selectedElements[0] as LinearElement;
+        const pStartScreen = this.camera.worldToScreen(localPointToWorld(linearEl, linearEl.points[0]));
+        const pEndScreen = this.camera.worldToScreen(
+          localPointToWorld(linearEl, linearEl.points[linearEl.points.length - 1])
+        );
+        const pCurveScreen = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(linearEl));
 
-      for (const hInfo of handles) {
-        ctx.fillRect(hInfo.x - handleSize / 2, hInfo.y - handleSize / 2, handleSize, handleSize);
-        ctx.strokeRect(hInfo.x - handleSize / 2, hInfo.y - handleSize / 2, handleSize, handleSize);
+        ctx.setLineDash([]);
+        ctx.lineWidth = 1.75;
+
+        // Endpoint anchors
+        for (const ep of [pStartScreen, pEndScreen]) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = accentColor;
+          ctx.beginPath();
+          ctx.arc(ep.x, ep.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Interactive curve bend handle at curve apex
+        ctx.fillStyle = accentColor;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(pCurveScreen.x, pCurveScreen.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // 8 Handles
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 1.5;
+
+        const handleSize = 7;
+        const handles = getBoundingBoxHandles(screenBounds);
+
+        for (const hInfo of handles) {
+          ctx.fillRect(hInfo.x - handleSize / 2, hInfo.y - handleSize / 2, handleSize, handleSize);
+          ctx.strokeRect(hInfo.x - handleSize / 2, hInfo.y - handleSize / 2, handleSize, handleSize);
+        }
       }
 
       ctx.restore();

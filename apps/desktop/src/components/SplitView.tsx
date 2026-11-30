@@ -3,15 +3,16 @@ import { GripVertical } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.js';
 import { EditorPane } from './EditorPane.js';
 import { PreviewPane } from './PreviewPane.js';
+import { CanvasWorkspace } from './canvas/CanvasWorkspace.js';
 
 export const SplitView: React.FC = () => {
-  const { splitRatio, setSplitRatio } = useWorkspace();
+  const { splitRatio, setSplitRatio, activeFilePath } = useWorkspace();
+  const isCanvasFile = Boolean(activeFilePath?.endsWith('.lnecanvas'));
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileActiveTab, setMobileActiveTab] = useState<'editor' | 'preview'>('editor');
 
-  // Detect small viewport (< 768px)
   useEffect(() => {
     const checkViewport = () => {
       setIsMobile(window.innerWidth < 768);
@@ -21,7 +22,6 @@ export const SplitView: React.FC = () => {
     return () => window.removeEventListener('resize', checkViewport);
   }, []);
 
-  // Split Divider Dragging
   useEffect(() => {
     if (!isDragging) return;
 
@@ -45,48 +45,48 @@ export const SplitView: React.FC = () => {
     };
   }, [isDragging, setSplitRatio]);
 
-  // Mobile / Narrow Viewport Adaptation (< 768px)
-  // Prevents squeezing two panels into a narrow phone screen
   if (isMobile) {
     return (
-      <div className="flex-1 flex flex-col h-full overflow-hidden bg-lne-surface">
-        {/* Mobile Split Switcher Notice */}
-        <div className="h-9 px-4 bg-[#F5ECCC] dark:bg-[#252522] border-b border-[#171717]/10 dark:border-white/10 flex items-center justify-between text-xs font-sans">
-          <span className="text-[#171717]/70 dark:text-white/70">
-            Split Mode: Switch View
-          </span>
-          <div className="flex items-center gap-1">
+      <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ws-surface)]">
+        <div className="h-10 px-4 bg-[var(--ws-bg-deep)] border-b border-[var(--ws-border)] flex items-center justify-between text-xs">
+          <span className="text-[var(--ws-text-secondary)]">Split view</span>
+          <div className="flex items-center p-0.5 rounded-lg bg-[var(--ws-bg)] border border-[var(--ws-border)] gap-1">
             <button
               onClick={() => setMobileActiveTab('editor')}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all ${
+              className={`px-2.5 py-1 rounded-[6px] text-xs font-medium ws-transition ${
                 mobileActiveTab === 'editor'
-                  ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
-                  : 'text-[#171717]/60 dark:text-white/60'
+                  ? 'bg-[var(--ws-surface)] dark:bg-[var(--ws-raised)] text-[var(--ws-text-primary)]'
+                  : 'text-[var(--ws-text-secondary)]'
               }`}
             >
-              Editor
+              {isCanvasFile ? 'Source' : 'Editor'}
             </button>
             <button
               onClick={() => setMobileActiveTab('preview')}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all ${
+              className={`px-2.5 py-1 rounded-[6px] text-xs font-medium ws-transition ${
                 mobileActiveTab === 'preview'
-                  ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717]'
-                  : 'text-[#171717]/60 dark:text-white/60'
+                  ? 'bg-[var(--ws-surface)] dark:bg-[var(--ws-raised)] text-[var(--ws-text-primary)]'
+                  : 'text-[var(--ws-text-secondary)]'
               }`}
             >
-              Preview
+              {isCanvasFile ? 'Canvas' : 'Preview'}
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-hidden">
-          {mobileActiveTab === 'editor' ? <EditorPane /> : <PreviewPane />}
+          {mobileActiveTab === 'editor' ? (
+            <EditorPane />
+          ) : isCanvasFile ? (
+            <CanvasWorkspace />
+          ) : (
+            <PreviewPane />
+          )}
         </div>
       </div>
     );
   }
 
-  // Desktop / Tablet Split View with Adjustable Hairline Divider
   const leftPercent = `${(splitRatio * 100).toFixed(1)}%`;
   const rightPercent = `${((1 - splitRatio) * 100).toFixed(1)}%`;
 
@@ -97,44 +97,33 @@ export const SplitView: React.FC = () => {
         isDragging ? 'select-none cursor-col-resize' : ''
       }`}
     >
-      {/* Left: Source Editor */}
-      <div
-        style={{ width: leftPercent }}
-        className="h-full overflow-hidden min-w-[280px]"
-      >
+      <div style={{ width: leftPercent }} className="h-full overflow-hidden min-w-[280px]">
         <EditorPane />
       </div>
 
-      {/* Interactive Hairline Divider */}
       <div
         onMouseDown={(e) => {
           e.preventDefault();
           setIsDragging(true);
         }}
-        className={`w-1.5 shrink-0 bg-[#171717]/10 dark:bg-white/10 hover:bg-[#FFCA08] dark:hover:bg-[#FFCA08] cursor-col-resize relative group transition-colors z-20 ${
-          isDragging ? 'bg-[#FFCA08] dark:bg-[#FFCA08]' : ''
+        className={`w-1 shrink-0 bg-[var(--ws-border)] hover:bg-[var(--ws-accent)] cursor-col-resize relative group ws-transition z-20 ${
+          isDragging ? 'bg-[var(--ws-accent)]' : ''
         }`}
-        title="Drag to adjust split proportions"
+        title="Drag to resize panes"
       >
-        {/* Subtle Grip Handle indicator */}
         <div
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-9 rounded-full bg-[#FFFFFF] dark:bg-[#252522] border border-[#171717]/15 dark:border-white/15 flex items-center justify-center transition-opacity shadow-sm pointer-events-none ${
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-8 rounded-md bg-[var(--ws-surface)] border border-[var(--ws-border-strong)] flex items-center justify-center ws-transition pointer-events-none ${
             isDragging ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
         >
-          <GripVertical className="w-3 h-3 text-[#171717]/50 dark:text-white/50" />
+          <GripVertical className="w-3 h-3 text-[var(--ws-text-muted)]" strokeWidth={1.5} />
         </div>
       </div>
 
-      {/* Right: Rendered Preview */}
-      <div
-        style={{ width: rightPercent }}
-        className="h-full overflow-hidden min-w-[280px]"
-      >
-        <PreviewPane />
+      <div style={{ width: rightPercent }} className="h-full overflow-hidden min-w-[280px]">
+        {isCanvasFile ? <CanvasWorkspace /> : <PreviewPane />}
       </div>
 
-      {/* Dragging protective overlay to keep pointer events smooth */}
       {isDragging && (
         <div className="absolute inset-0 z-50 cursor-col-resize select-none pointer-events-auto" />
       )}

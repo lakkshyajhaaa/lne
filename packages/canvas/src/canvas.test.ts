@@ -14,12 +14,17 @@ import {
   RectangleElement,
   EllipseElement,
   LineElement,
+  ArrowElement,
   TextElement,
   HistoryManager,
   AddElementsCommand,
   TransformElementsCommand,
   calculateSnapping,
   getHandleAtPoint,
+  getQuadraticControlPoint,
+  computeCurveFromControlPoint,
+  getLineOrArrowCurveApexWorld,
+  getLineOrArrowEndTangents,
   exportToSvg,
   getMimeTypeForFormat,
   exportToImageDataUrl,
@@ -574,15 +579,33 @@ describe('@lne/canvas — SVG Vector Export', () => {
           groupIds: [],
           style: { strokeColor: '#F7F5F0', fillColor: '#252522', strokeWidth: 2, strokeStyle: 'solid' as const, opacity: 1 },
         },
+        {
+          id: 'arrow_dark',
+          type: 'arrow' as const,
+          x: 110,
+          y: 40,
+          width: 60,
+          height: 0,
+          rotation: 0,
+          zIndex: 2,
+          isLocked: false,
+          groupIds: [],
+          style: { strokeColor: '#171717', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid' as const, opacity: 1 },
+          points: [{ x: 0, y: 0 }, { x: 60, y: 0 }],
+          startBinding: null,
+          endBinding: null,
+          startArrowhead: 'none' as const,
+          endArrowhead: 'triangle' as const,
+        },
       ],
     };
 
     // Dark theme with dots
     const darkSvg = exportToSvg(doc, { theme: 'dark', gridMode: 'dots' });
-    expect(darkSvg).toContain('fill="#1A1A18"');
+    expect(darkSvg).toContain('fill="#1C1C1A"');
     expect(darkSvg).toContain('id="lne-dot-grid"');
-    expect(darkSvg).toContain('marker id="arrowhead"');
-    expect(darkSvg).toContain('fill="#F7F5F0"'); // dark mode arrowhead
+    expect(darkSvg).toContain('marker id="lne-head-triangle-f7f5f0"');
+    expect(darkSvg).toContain('fill="#F7F5F0"'); // dark mode adaptive arrowhead
 
     // Dark theme with line grid
     const gridSvg = exportToSvg(doc, { theme: 'dark', gridMode: 'grid' });
@@ -662,6 +685,354 @@ describe('@lne/canvas — Differentiated Features (Rotation, Container Labels, F
     expect((validated.elements[1] as any).isLocked).toBe(true);
     expect(validated.elements[0].style.fillStyle).toBe('hatch');
     expect(validated.elements[1].style.fillStyle).toBe('stipple');
+
+    const svg = exportToSvg(validated, { theme: 'light' });
+    expect(svg).toContain('Backend Gateway');
+    expect(svg).toContain('Redis Cache');
+    expect(svg).toContain('id="lne-hatch-');
+    expect(svg).toContain('id="lne-stipple-');
+  });
+
+  it('exports SVG with per-element colored start/end arrowheads and multi-line container labels', () => {
+    const doc = validateCanvasDocument({
+      version: 1,
+      metadata: { title: 'Arrowheads & Labels', created: 1000, modified: 1000 },
+      elements: [
+        {
+          id: 'box_a',
+          type: 'rectangle',
+          x: 40,
+          y: 40,
+          width: 200,
+          height: 70,
+          rotation: 0,
+          zIndex: 1,
+          isLocked: false,
+          groupIds: [],
+          style: { strokeColor: '#171717', fillColor: '#262624', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+          label: '@lne/fs-adapter\nOPFS Storage',
+          labelAlign: 'center',
+        },
+        {
+          id: 'conn_ab',
+          type: 'arrow',
+          x: 240,
+          y: 75,
+          width: 100,
+          height: 0,
+          rotation: 0,
+          zIndex: 2,
+          isLocked: false,
+          groupIds: [],
+          style: { strokeColor: '#FF5B18', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+          points: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
+          startBinding: null,
+          endBinding: null,
+          startArrowhead: 'circle',
+          endArrowhead: 'bar',
+        },
+      ],
+    });
+
+    const svg = exportToSvg(doc, { theme: 'light' });
+    expect(svg).toContain('@lne/fs-adapter');
+    expect(svg).toContain('OPFS Storage');
+    expect(svg).toContain('fill="#F7F5F0"'); // adaptive light label on #262624 box
+    expect(svg).toContain('marker-start="url(#lne-head-circle-ff5b18)"');
+    expect(svg).toContain('marker-end="url(#lne-head-bar-ff5b18)"');
+  });
+
+  it('validates arrow points coordinates and normalizes fillStyle/arrowheads', () => {
+    expect(() =>
+      validateCanvasDocument({
+        version: 1,
+        elements: [
+          {
+            id: 'bad_arrow',
+            type: 'arrow',
+            x: 0,
+            y: 0,
+            width: 50,
+            height: 0,
+            rotation: 0,
+            zIndex: 0,
+            isLocked: false,
+            groupIds: [],
+            style: { strokeColor: '#171717', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+            points: [{ x: 0, y: 0 }, { x: 'NaN', y: 10 }],
+          },
+        ],
+      })
+    ).toThrowError(CanvasValidationError);
+
+    const normalized = validateCanvasDocument({
+      version: 1,
+      elements: [
+        {
+          id: 'good_arrow',
+          type: 'arrow',
+          x: 0,
+          y: 0,
+          width: 50,
+          height: 0,
+          rotation: 0,
+          zIndex: 0,
+          isLocked: false,
+          groupIds: [],
+          style: {
+            strokeColor: '#171717',
+            fillColor: 'none',
+            fillStyle: 'invalid-style',
+            strokeWidth: 2,
+            strokeStyle: 'solid',
+            opacity: 1,
+          },
+          points: [{ x: 0, y: 0 }, { x: 50, y: 0 }],
+        },
+      ],
+    });
+
+    const arrow = normalized.elements[0] as any;
+    expect(arrow.style.fillStyle).toBe('solid');
+    expect(arrow.endArrowhead).toBe('triangle');
+  });
+});
+
+describe('@lne/canvas — Curved Arrows & Shape-Hugging Arrow Labels', () => {
+  it('evaluates quadratic Bezier curve apex, inverse drag sagitta, bounds, and curve hit testing', () => {
+    const curvedArrow: ArrowElement = {
+      id: 'curved_1',
+      type: 'arrow',
+      x: 100,
+      y: 200,
+      width: 200,
+      height: 0,
+      rotation: 0,
+      zIndex: 1,
+      isLocked: false,
+      groupIds: [],
+      style: {
+        strokeColor: '#FF5B18',
+        fillColor: 'none',
+        strokeWidth: 2,
+        strokeStyle: 'solid',
+        opacity: 1,
+      },
+      points: [
+        { x: 0, y: 0 },
+        { x: 200, y: 0 },
+      ],
+      startArrowhead: 'none',
+      endArrowhead: 'triangle',
+      curve: -60,
+      curved: true,
+      label: 'feedback loop',
+    };
+
+    const ctrl = getQuadraticControlPoint({ x: 0, y: 0 }, { x: 200, y: 0 }, -60);
+    // Horizontal right chord has left-normal (0, 1); curve = -60 bends upward to y = -60, so ctrl.y = -120
+    expect(ctrl).toEqual({ x: 100, y: -120 });
+
+    const apex = getLineOrArrowCurveApexWorld(curvedArrow);
+    expect(apex.x).toBeCloseTo(200, 3);
+    expect(apex.y).toBeCloseTo(140, 3);
+
+    // Dragging handle to (100, -60) recovers exact sagitta -60
+    expect(computeCurveFromControlPoint({ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 100, y: -60 })).toBe(-60);
+    // Near zero snaps cleanly straight
+    expect(computeCurveFromControlPoint({ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 100, y: 3 })).toBe(0);
+
+    // Bounds cover curved apex and label envelope
+    const b = boundsFromElement(curvedArrow);
+    expect(b.minY).toBeLessThan(140);
+    expect(b.maxY).toBeGreaterThan(200);
+
+    // Hit testing hits the curved arc (x=200, y=140), not the empty straight chord (x=200, y=200)
+    expect(hitTestElement(curvedArrow, { x: 200, y: 140 })).toBe(true);
+    expect(hitTestElement(curvedArrow, { x: 200, y: 200 })).toBe(false);
+
+    // End tangents point along the curve tangent rather than flat horizontal chord
+    const tangents = getLineOrArrowEndTangents(curvedArrow);
+    expect(tangents.endAngle).toBeGreaterThan(0); // sloping down into (200,0)
+  });
+
+  it('exports SVG with quadratic curve path and upright <textPath> arrow labels', () => {
+    const doc = validateCanvasDocument({
+      version: 1,
+      metadata: { title: 'Curved Arrows', created: 1000, modified: 1000 },
+      elements: [
+        {
+          id: 'ltr_curved',
+          type: 'arrow',
+          x: 50,
+          y: 120,
+          width: 240,
+          height: 0,
+          rotation: 0,
+          zIndex: 1,
+          isLocked: false,
+          groupIds: [],
+          style: { strokeColor: '#171717', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+          points: [
+            { x: 0, y: 0 },
+            { x: 240, y: 0 },
+          ],
+          startArrowhead: 'none',
+          endArrowhead: 'triangle',
+          curve: -50,
+          curved: true,
+          label: 'request flow',
+        },
+        {
+          id: 'rtl_curved',
+          type: 'arrow',
+          x: 50,
+          y: 220,
+          width: 240,
+          height: 0,
+          rotation: 0,
+          zIndex: 2,
+          isLocked: false,
+          groupIds: [],
+          style: { strokeColor: '#FF5B18', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+          points: [
+            { x: 240, y: 0 },
+            { x: 0, y: 0 },
+          ],
+          startArrowhead: 'none',
+          endArrowhead: 'triangle',
+          curve: -40,
+          curved: true,
+          label: 'reverse return',
+        },
+      ],
+    });
+
+    expect((doc.elements[0] as ArrowElement).curve).toBe(-50);
+    expect((doc.elements[0] as ArrowElement).label).toBe('request flow');
+
+    const svg = exportToSvg(doc, { theme: 'light' });
+    expect(svg).toContain(' Q '); // quadratic Bezier path
+    expect(svg).toContain('<textPath href="#lne-textpath-ltrcurved" startOffset="50%" text-anchor="middle">request flow</textPath>');
+    expect(svg).toContain('<textPath href="#lne-textpath-rtlcurved" startOffset="50%" text-anchor="middle">reverse return</textPath>');
+    // Right-to-left arrow reverses its textPath so x goes left-to-right (50 -> 290) along the curve
+    expect(svg).toMatch(/id="lne-textpath-rtlcurved" d="M -?\d+\.\d+ -?\d+\.\d+ L 50\.00 220\.00 Q .* 290\.00 220\.00 L \d+\.\d+ -?\d+\.\d+"/);
+  });
+
+  it('exports hatch and stipple SVG patterns even when fillColor is none and preserves dark/light contrast', () => {
+    const doc = validateCanvasDocument({
+      version: 1,
+      metadata: { title: 'Hatch Contrast', created: 1000, modified: 1000 },
+      elements: [
+        {
+          id: 'hatch_none',
+          type: 'rectangle',
+          x: 20,
+          y: 20,
+          width: 140,
+          height: 80,
+          rotation: 0,
+          zIndex: 1,
+          isLocked: false,
+          groupIds: [],
+          style: {
+            strokeColor: '#FF5B18',
+            fillColor: 'none',
+            fillStyle: 'hatch',
+            strokeWidth: 2,
+            strokeStyle: 'solid',
+            opacity: 1,
+          },
+        },
+        {
+          id: 'hatch_butter',
+          type: 'rectangle',
+          x: 180,
+          y: 20,
+          width: 140,
+          height: 80,
+          rotation: 0,
+          zIndex: 2,
+          isLocked: false,
+          groupIds: [],
+          style: {
+            strokeColor: '#171717',
+            fillColor: '#F5ECCC',
+            fillStyle: 'hatch',
+            strokeWidth: 2,
+            strokeStyle: 'solid',
+            opacity: 1,
+          },
+        },
+      ],
+    });
+
+    const lightSvg = exportToSvg(doc, { theme: 'light' });
+    expect(lightSvg).toContain('id="lne-hatch-ff5b18-none"');
+    expect(lightSvg).toContain('id="lne-hatch-171717-f5eccc"');
+    expect(lightSvg).toContain('<rect width="8" height="8" fill="#F5ECCC" fill-opacity="0.4" />');
+
+    const darkSvg = exportToSvg(doc, { theme: 'dark' });
+    expect(darkSvg).toContain('id="lne-hatch-ff5b18-none"');
+    // In dark mode, #171717 stroke on #F5ECCC butter fill remains high-contrast #171717 ink hatch
+    expect(darkSvg).toContain('id="lne-hatch-171717-f5eccc"');
+  });
+
+  it('updates arrow endpoints cleanly to bound shape perimeters when shapes move', () => {
+    const scene = new SceneGraph();
+    scene.addElement({
+      id: 'box_start',
+      type: 'rectangle',
+      x: 0,
+      y: 100,
+      width: 100,
+      height: 60,
+      rotation: 0,
+      zIndex: 0,
+      isLocked: false,
+      groupIds: [],
+      style: { strokeColor: '#171717', fillColor: '#FFFFFF', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+    });
+    scene.addElement({
+      id: 'box_end',
+      type: 'rectangle',
+      x: 300,
+      y: 100,
+      width: 100,
+      height: 60,
+      rotation: 0,
+      zIndex: 1,
+      isLocked: false,
+      groupIds: [],
+      style: { strokeColor: '#171717', fillColor: '#FFFFFF', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+    });
+    scene.addElement({
+      id: 'conn_1',
+      type: 'arrow',
+      x: 104,
+      y: 130,
+      width: 192,
+      height: 0,
+      rotation: 0,
+      zIndex: 2,
+      isLocked: false,
+      groupIds: [],
+      style: { strokeColor: '#FF5B18', fillColor: 'none', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 },
+      points: [{ x: 0, y: 0 }, { x: 192, y: 0 }],
+      startBinding: { elementId: 'box_start', gap: 4 },
+      endBinding: { elementId: 'box_end', gap: 4 },
+      startArrowhead: 'none',
+      endArrowhead: 'triangle',
+    });
+
+    // Move box_end right by 80px (to x=380)
+    scene.updateElement('box_end', { x: 380 });
+    scene.updateArrowBindings(['box_end']);
+
+    const updated = scene.getElement('conn_1') as ArrowElement;
+    // Anchored at left edge of box_end (380 - gap 4 = 376 world x -> 376 - 104 = 272 local x)
+    expect(updated.points[1].x).toBeCloseTo(272, 1);
+    expect(updated.points[1].y).toBeCloseTo(0, 1);
   });
 });
 

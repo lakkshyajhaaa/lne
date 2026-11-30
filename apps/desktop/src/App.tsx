@@ -16,6 +16,12 @@ import { TemplatesModal } from './components/TemplatesModal.js';
 import { ConflictModal } from './components/ConflictModal.js';
 import { BackupModal } from './components/BackupModal.js';
 import { PluginsModal } from './components/PluginsModal.js';
+import { GitHubModal } from './components/GitHubModal.js';
+import { ExitPushModal } from './components/ExitPushModal.js';
+import { VersionHistoryModal } from './components/VersionHistoryModal.js';
+import { CommandPalette } from './components/CommandPalette.js';
+import { ShareModal } from './components/ShareModal.js';
+import { WorkspaceNotifications } from './components/WorkspaceNotifications.js';
 import { WebsiteView } from './components/website/WebsiteView.js';
 import { Wordmark } from './components/brand/Wordmark.js';
 
@@ -26,6 +32,15 @@ export const AppContent: React.FC = () => {
     viewMode,
     setViewMode,
     activeFilePath,
+    isSidebarOpen,
+    setIsSidebarOpen,
+    isInspectorOpen,
+    setIsInspectorOpen,
+    isTerminalOpen,
+    setIsTerminalOpen,
+    setActiveBottomTab,
+    saveCurrentFile,
+    notify,
     createFile,
     pendingRefactor,
     confirmPendingRefactor,
@@ -37,14 +52,25 @@ export const AppContent: React.FC = () => {
     setIsBackupModalOpen,
     isPluginsModalOpen,
     setIsPluginsModalOpen,
+    isGitHubModalOpen,
+    setIsGitHubModalOpen,
+    isExitPushModalOpen,
+    setIsExitPushModalOpen,
+    isVersionHistoryModalOpen,
+    setIsVersionHistoryModalOpen,
+    isShareModalOpen,
+    setIsShareModalOpen,
+    isCommandPaletteOpen,
+    setIsCommandPaletteOpen,
+    importVaultFiles,
+    requestWorkspaceExit,
     activeConflict,
     resolveActiveConflict,
     pluginHost,
   } = useWorkspace();
 
-  // Primary navigation view: 'website' (flagship digital experience) or 'workspace' (application)
   const [currentView, setCurrentView] = useState<'website' | 'workspace'>(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#/workspace') {
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#/workspace')) {
       return 'workspace';
     }
     return 'website';
@@ -52,7 +78,6 @@ export const AppContent: React.FC = () => {
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  // Sync theme with document class
   useEffect(() => {
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
@@ -61,10 +86,9 @@ export const AppContent: React.FC = () => {
     }
   }, [theme]);
 
-  // Sync hash routing
   useEffect(() => {
     const onHashChange = () => {
-      if (window.location.hash === '#/workspace') {
+      if (window.location.hash.startsWith('#/workspace')) {
         setCurrentView('workspace');
       } else {
         setCurrentView('website');
@@ -75,17 +99,137 @@ export const AppContent: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Global workspace keyboard shortcuts
+  useEffect(() => {
+    if (currentView !== 'workspace') return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+
+      if (e.key === 'Escape') {
+        if (isCommandPaletteOpen) setIsCommandPaletteOpen(false);
+        else if (isShareModalOpen) setIsShareModalOpen(false);
+        else if (isTemplatesModalOpen) setIsTemplatesModalOpen(false);
+        else if (isBackupModalOpen) setIsBackupModalOpen(false);
+        else if (isPluginsModalOpen) setIsPluginsModalOpen(false);
+        else if (isGitHubModalOpen) setIsGitHubModalOpen(false);
+        else if (isVersionHistoryModalOpen) setIsVersionHistoryModalOpen(false);
+        else if (isExitPushModalOpen) setIsExitPushModalOpen(false);
+        else if (pendingRefactor) cancelPendingRefactor();
+        else if (mobileSidebarOpen) setMobileSidebarOpen(false);
+        else if (typeof window !== 'undefined' && window.innerWidth < 1024 && isInspectorOpen) {
+          setIsInspectorOpen(false);
+        }
+        return;
+      }
+
+      if (mod && key === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (mod && key === 's') {
+        e.preventDefault();
+        if (activeFilePath) {
+          saveCurrentFile().then(() => notify('Saved', 'success'));
+        }
+        return;
+      }
+
+      if (mod && key === 'e') {
+        if (activeFilePath) {
+          e.preventDefault();
+          setViewMode(viewMode === 'edit' ? 'preview' : 'edit');
+        }
+        return;
+      }
+
+      if (e.ctrlKey && e.key === '`') {
+        e.preventDefault();
+        if (!isTerminalOpen) {
+          setActiveBottomTab('terminal');
+          setIsTerminalOpen(true);
+        } else {
+          setIsTerminalOpen(false);
+        }
+        return;
+      }
+
+      if (e.altKey && !mod) {
+        if (key === 'b') {
+          e.preventDefault();
+          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            setMobileSidebarOpen((prev) => !prev);
+          } else {
+            setIsSidebarOpen((prev) => !prev);
+          }
+        } else if (key === 'o') {
+          e.preventDefault();
+          setIsInspectorOpen((prev) => !prev);
+        } else if (e.key === '1') {
+          e.preventDefault();
+          setViewMode('preview');
+        } else if (e.key === '2') {
+          e.preventDefault();
+          setViewMode('edit');
+        } else if (e.key === '3') {
+          e.preventDefault();
+          setViewMode('split');
+        } else if (e.key === '4') {
+          e.preventDefault();
+          setViewMode('graph');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    currentView,
+    activeFilePath,
+    viewMode,
+    isTerminalOpen,
+    isInspectorOpen,
+    mobileSidebarOpen,
+    isTemplatesModalOpen,
+    isBackupModalOpen,
+    isPluginsModalOpen,
+    isGitHubModalOpen,
+    isVersionHistoryModalOpen,
+    isExitPushModalOpen,
+    pendingRefactor,
+    saveCurrentFile,
+    notify,
+    setViewMode,
+    setIsSidebarOpen,
+    setIsInspectorOpen,
+    setIsTerminalOpen,
+    setActiveBottomTab,
+    setIsTemplatesModalOpen,
+    setIsBackupModalOpen,
+    setIsPluginsModalOpen,
+    setIsGitHubModalOpen,
+    setIsVersionHistoryModalOpen,
+    setIsExitPushModalOpen,
+    cancelPendingRefactor,
+  ]);
+
   const navigateToWorkspace = () => {
     window.location.hash = '#/workspace';
     setCurrentView('workspace');
   };
 
   const navigateToWebsite = () => {
-    window.location.hash = '#/';
-    setCurrentView('website');
+    requestWorkspaceExit(() => {
+      window.location.hash = '#/';
+      setCurrentView('website');
+    });
   };
 
   const isCanvasFile = Boolean(activeFilePath?.endsWith('.lnecanvas'));
+  const showInspector = isInspectorOpen && viewMode !== 'graph' && !isCanvasFile;
 
   if (currentView === 'website') {
     return (
@@ -98,27 +242,49 @@ export const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-lne-paper text-lne-text font-sans transition-colors duration-200">
-      {/* Workspace Header */}
+    <div
+      className="lne-workspace flex flex-col h-screen w-screen overflow-hidden bg-[var(--ws-bg)] text-[var(--ws-text-primary)] font-sans transition-colors duration-150"
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          e.preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0 && Array.from(files).some((f) => !f.type.startsWith('image/') || !activeFilePath?.endsWith('.md'))) {
+          e.preventDefault();
+          importVaultFiles(files);
+        }
+      }}
+    >
       <Header
         onSwitchToWebsite={navigateToWebsite}
-        onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+        onToggleMobileSidebar={() => {
+          setMobileSidebarOpen((prev) => {
+            const next = !prev;
+            if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
+              setIsInspectorOpen(false);
+            }
+            return next;
+          });
+        }}
+        mobileSidebarOpen={mobileSidebarOpen}
       />
 
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Sidebar (Desktop) */}
+        {/* Left Sidebar (Desktop md+) */}
         <div className="hidden md:flex shrink-0">
-          <Sidebar />
+          <Sidebar isOpen={isSidebarOpen} />
         </div>
 
-        {/* Left Sidebar (Mobile Drawer) */}
+        {/* Left Sidebar (Mobile Drawer < md) */}
         {mobileSidebarOpen && (
           <div className="md:hidden fixed inset-0 z-40 flex">
             <div
-              className="fixed inset-0 bg-brand-ink/50 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/50"
               onClick={() => setMobileSidebarOpen(false)}
             />
-            <div className="relative z-50 h-full">
+            <div className="relative z-50 h-full flex max-w-[85vw]">
               <Sidebar
                 isOpen={true}
                 onClose={() => setMobileSidebarOpen(false)}
@@ -128,91 +294,91 @@ export const AppContent: React.FC = () => {
         )}
 
         {/* Center Main Canvas */}
-        <main className="flex-1 flex flex-col overflow-hidden min-w-0 bg-lne-surface">
+        <main className="flex-1 flex flex-col overflow-hidden min-w-0 bg-[var(--ws-surface)]">
           <TabBar />
 
           <div className="flex-1 flex overflow-hidden relative">
             {viewMode === 'graph' ? (
               <GraphView />
             ) : !activeFilePath ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-lne-surface overflow-y-auto">
-                <div className="max-w-md flex flex-col items-center">
-                  <div className="mb-6">
+              <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center select-none bg-[var(--ws-surface)] overflow-y-auto">
+                <div className="max-w-lg w-full flex flex-col items-center">
+                  <div className="mb-4 text-[var(--ws-text-primary)]">
                     <Wordmark size="xl" />
                   </div>
 
-                  <h2 className="font-serif text-3xl font-normal text-lne-text mb-2">
-                    A space for ideas to take shape
+                  <h2 className="text-2xl font-medium tracking-tight text-[var(--ws-text-primary)] mb-2">
+                    No note open
                   </h2>
-                  <p className="text-xs sm:text-sm text-lne-text-secondary leading-relaxed mb-8 font-light">
-                    Select a note from the explorer, or start a new document below.
+                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed mb-8">
+                    Select a document from the explorer or create one below
                   </p>
 
-                  {/* Quick Action Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mb-8">
                     <button
                       onClick={() => createFile('/', 'Untitled Note.md')}
-                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
+                      className="p-4 rounded-xl bg-[var(--ws-bg)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-raised)] text-left ws-transition group"
                     >
-                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
-                        <Plus className="w-4 h-4 text-[#FF5B18]" />
+                      <div className="flex items-center gap-2 font-medium text-[13px] text-[var(--ws-text-primary)] mb-1">
+                        <Plus className="w-4 h-4 text-[var(--ws-text-secondary)] group-hover:text-[var(--ws-accent)] ws-transition" strokeWidth={1.5} />
                         <span>New note</span>
                       </div>
-                      <p className="text-[11px] text-lne-text-secondary">
-                        Start writing in plain CommonMark.
+                      <p className="text-xs text-[var(--ws-text-muted)]">
+                        Plain CommonMark with math
                       </p>
                     </button>
 
                     <button
                       onClick={() => createFile('/', 'Untitled Canvas.lnecanvas')}
-                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
+                      className="p-4 rounded-xl bg-[var(--ws-bg)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-raised)] text-left ws-transition group"
                     >
-                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
-                        <PenTool className="w-4 h-4 text-[#FF5B18]" />
+                      <div className="flex items-center gap-2 font-medium text-[13px] text-[var(--ws-text-primary)] mb-1">
+                        <PenTool className="w-4 h-4 text-[var(--ws-text-secondary)] group-hover:text-[var(--ws-accent)] ws-transition" strokeWidth={1.5} />
                         <span>New canvas</span>
                       </div>
-                      <p className="text-[11px] text-lne-text-secondary">
-                        Visual thinking & vector canvas.
+                      <p className="text-xs text-[var(--ws-text-muted)]">
+                        Vector sketches and diagrams
                       </p>
                     </button>
 
                     <button
                       onClick={() => setIsTemplatesModalOpen(true)}
-                      className="p-4 rounded-2xl bg-lne-paper border-2 border-lne-border hover:border-[#171717] dark:hover:border-white text-left transition-all hover:-translate-y-0.5 hover:shadow-sm group"
+                      className="p-4 rounded-xl bg-[var(--ws-bg)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-raised)] text-left ws-transition group"
                     >
-                      <div className="flex items-center gap-2 font-bold text-xs text-lne-text group-hover:text-[#FF5B18] mb-1">
-                        <LayoutTemplate className="w-4 h-4 text-[#FF5B18]" />
+                      <div className="flex items-center gap-2 font-medium text-[13px] text-[var(--ws-text-primary)] mb-1">
+                        <LayoutTemplate className="w-4 h-4 text-[var(--ws-text-secondary)] group-hover:text-[var(--ws-accent)] ws-transition" strokeWidth={1.5} />
                         <span>From template</span>
                       </div>
-                      <p className="text-[11px] text-lne-text-secondary">
-                        Tech spec or lecture note.
+                      <p className="text-xs text-[var(--ws-text-muted)]">
+                        Tech spec or lecture note
                       </p>
                     </button>
                   </div>
 
-                  {/* Knowledge Graph Hint */}
-                  <div className="flex items-center gap-3 text-xs text-lne-text-muted font-mono">
+                  <div className="flex items-center gap-4 text-xs text-[var(--ws-text-muted)] font-mono">
                     <button
                       onClick={() => setViewMode('graph')}
-                      className="flex items-center gap-1.5 hover:text-lne-accent transition-colors"
+                      className="flex items-center gap-2 hover:text-[var(--ws-text-primary)] ws-transition"
                     >
-                      <Network className="w-3.5 h-3.5" />
+                      <Network className="w-4 h-4" strokeWidth={1.5} />
                       <span>Knowledge graph</span>
                     </button>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Command className="w-3 h-3" />
-                      <span>Ctrl+S to save</span>
+                    <span className="text-[var(--ws-border-strong)]">/</span>
+                    <span className="flex items-center gap-1.5">
+                      <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--ws-raised)] border border-[var(--ws-border)] text-[11px] text-[var(--ws-text-secondary)]">
+                        <Command className="w-3 h-3" strokeWidth={1.5} />S
+                      </kbd>
+                      <span>Save</span>
                     </span>
                   </div>
                 </div>
               </div>
-            ) : isCanvasFile ? (
-              <CanvasWorkspace />
             ) : viewMode === 'split' ? (
               <SplitView />
             ) : viewMode === 'edit' ? (
               <EditorPane />
+            ) : isCanvasFile ? (
+              <CanvasWorkspace />
             ) : (
               <PreviewPane />
             )}
@@ -222,15 +388,27 @@ export const AppContent: React.FC = () => {
           <BottomPanel />
         </main>
 
-        {/* Right Inspector Sidebar (Outline, Backlinks, Frontmatter properties) */}
-        {viewMode !== 'graph' && !isCanvasFile && (
+        {/* Right Inspector Sidebar (Desktop lg+) */}
+        {showInspector && (
           <div className="hidden lg:flex shrink-0">
             <InspectorPane />
           </div>
         )}
+
+        {/* Right Inspector Drawer (Mobile & Tablet < lg) */}
+        {showInspector && (
+          <div className="lg:hidden fixed inset-0 z-40 flex justify-end">
+            <div
+              className="fixed inset-0 bg-black/50"
+              onClick={() => setIsInspectorOpen(false)}
+            />
+            <div className="relative z-50 h-full flex max-w-[85vw]">
+              <InspectorPane onClose={() => setIsInspectorOpen(false)} />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Wikilink Rename Refactoring Confirmation Modal */}
       <RefactorModal
         isOpen={Boolean(pendingRefactor)}
         preview={pendingRefactor?.preview || null}
@@ -239,30 +417,41 @@ export const AppContent: React.FC = () => {
         onCancel={cancelPendingRefactor}
       />
 
-      {/* Note Creation from Templates Modal */}
       <TemplatesModal
         isOpen={isTemplatesModalOpen}
         onClose={() => setIsTemplatesModalOpen(false)}
       />
 
-      {/* External Disk Modification Conflict Modal */}
       <ConflictModal
         conflict={activeConflict}
         onResolve={resolveActiveConflict}
       />
 
-      {/* Workspace Snapshots & Backups Modal */}
       <BackupModal
         isOpen={isBackupModalOpen}
         onClose={() => setIsBackupModalOpen(false)}
       />
 
-      {/* Plugins & Sandboxed Extensions Modal */}
       <PluginsModal
         isOpen={isPluginsModalOpen}
         onClose={() => setIsPluginsModalOpen(false)}
         pluginHost={pluginHost}
       />
+
+      <GitHubModal
+        isOpen={isGitHubModalOpen}
+        onClose={() => setIsGitHubModalOpen(false)}
+      />
+
+      <VersionHistoryModal
+        isOpen={isVersionHistoryModalOpen}
+        onClose={() => setIsVersionHistoryModalOpen(false)}
+      />
+
+      <ExitPushModal />
+      <CommandPalette />
+      <ShareModal />
+      <WorkspaceNotifications />
     </div>
   );
 };

@@ -27,8 +27,16 @@ import {
   TransformDelta,
   StyleDelta,
 } from '../history/commands.js';
-import { boundsFromElement, combineBounds, createBounds } from '../geometry/bounds.js';
+import { boundsFromElement, combineBounds, createBounds, expandBounds, pointInBounds } from '../geometry/bounds.js';
+import { hitTestElement } from '../geometry/hit-test.js';
 import { getHandleAtPoint, getHandleCursor, TransformHandle } from '../geometry/handles.js';
+import {
+  computeCurveFromControlPoint,
+  getLineOrArrowCurveApexWorld,
+  LinearElement,
+  localPointToWorld,
+  worldPointToLocal,
+} from '../geometry/arrow-path.js';
 import { calculateSnapping } from '../geometry/snapping.js';
 import { exportToSvg, SvgExportOptions } from '../export/svg-export.js';
 import {
@@ -46,6 +54,7 @@ export interface CanvasAppOptions {
   initialDocument?: CanvasDocument;
   onDocumentChange?: (doc: CanvasDocument) => void;
   onSelectionChange?: (selectedIds: string[]) => void;
+  onToolChange?: (tool: CanvasToolType) => void;
   onHistoryChange?: (state: { canUndo: boolean; canRedo: boolean }) => void;
   onWikilinkClick?: (targetNote: string) => void;
   onTextEditRequest?: (req: {
@@ -55,7 +64,7 @@ export interface CanvasAppOptions {
     finish: (newText: string) => void;
   }) => void;
   onContainerLabelEditRequest?: (req: {
-    element: RectangleElement | EllipseElement;
+    element: RectangleElement | EllipseElement | LineElement | ArrowElement;
     screenX: number;
     screenY: number;
     finish: (newLabel: string) => void;
@@ -71,9 +80,23 @@ export class CanvasApp {
   private history: HistoryManager;
 
   private activeTool: CanvasToolType = 'select';
+  private textArrowMode: boolean = false;
+  private pendingTextAction: (() => void) | null = null;
   private selectedIds: Set<string> = new Set();
   private hoveredId: string | null = null;
   private activeHandle: TransformHandle | null = null;
+  private activeLinearHandle: 'line-start' | 'line-curve' | 'line-end' | null = null;
+  private linearDragOrigin: {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    points: Point2D[];
+    curve?: number;
+    curved?: boolean;
+  } | null = null;
 
   private isSpacePanning: boolean = false;
   private isPointerDown: boolean = false;
@@ -143,6 +166,9 @@ export class CanvasApp {
 
   public setTool(tool: CanvasToolType): void {
     this.activeTool = tool;
+    if (tool !== 'text') {
+      this.textArrowMode = false;
+    }
     this.activeHandle = null;
     this.isResizing = false;
     this.isRotating = false;
@@ -151,6 +177,34 @@ export class CanvasApp {
     this.marqueeBox = null;
     this.renderer.setOverlayState({ inProgressElement: null, marqueeBox: null, snapGuides: [], rotationAngleDeg: null });
     this.updateCursor();
+    this.options.onToolChange?.(tool);
+  }
+
+  public setTextArrowMode(enabled: boolean): void {
+    this.textArrowMode = enabled;
+    if (enabled && this.activeTool !== 'text') {
+      this.setTool('text');
+    }
+  }
+
+  public isTextArrowMode(): boolean {
+    return this.textArrowMode;
+  }
+
+  public startWriteOnArrow(): boolean {
+    const selectedLinear = this.getSelectedElements().find(
+      (el): el is LinearElement => (el.type === 'arrow' || el.type === 'line') && !el.isLocked
+    );
+    if (selectedLinear) {
+      const apexScreen = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(selectedLinear));
+      this.setTool('select');
+      this.openLabelEditorForElement(selectedLinear, apexScreen);
+      return true;
+    }
+
+    this.textArrowMode = true;
+    this.setTool('text');
+    return false;
   }
 
   public setTheme(theme: CanvasThemeMode): void {
@@ -271,9 +325,25 @@ export class CanvasApp {
     }
   }
 
+  public setDocument(doc: CanvasDocument): void {
+    this.scene.loadDocument(doc);
+    let selectionChanged = false;
+    for (const id of Array.from(this.selectedIds)) {
+      if (!this.scene.getElement(id)) {
+        this.selectedIds.delete(id);
+        selectionChanged = true;
+      }
+    }
+    if (selectionChanged) {
+      this.renderer.setOverlayState({ selectedElementIds: this.selectedIds });
+      this.options.onSelectionChange?.(this.getSelectedIds());
+    }
+    this.renderer.renderNow();
+  }
+
   // --- Zoom Navigation ---
 
-  public zoomToFit(): void {
+  public zoomToFit(maxZoom: number = 2.0): void {
     const all = this.scene.getAllElements();
     if (all.length === 0) {
       this.camera.reset();
@@ -281,13 +351,13 @@ export class CanvasApp {
     }
 
     const bbox = combineBounds(all.map(boundsFromElement));
-    const pad = 64;
+    const pad = 48;
     const viewW = this.canvas.clientWidth || 800;
     const viewH = this.canvas.clientHeight || 600;
 
     const scaleX = (viewW - pad * 2) / Math.max(10, bbox.width);
     const scaleY = (viewH - pad * 2) / Math.max(10, bbox.height);
-    const zoom = Math.max(0.2, Math.min(2.0, Math.min(scaleX, scaleY)));
+    const zoom = Math.max(0.2, Math.min(maxZoom, Math.min(scaleX, scaleY)));
 
     const centerX = bbox.minX + bbox.width / 2;
     const centerY = bbox.minY + bbox.height / 2;
@@ -464,6 +534,101 @@ export class CanvasApp {
     }
   }
 
+  public getSelectedElements(): CanvasElement[] {
+    return this.getSelectedIds()
+      .map((id) => this.scene.getElement(id))
+      .filter(Boolean) as CanvasElement[];
+  }
+
+  public setSelectedArrowCurve(curve: number): void {
+    const deltas: TransformDelta[] = [];
+    for (const el of this.getSelectedElements()) {
+      if ((el.type === 'arrow' || el.type === 'line') && !el.isLocked) {
+        const before = {
+          x: el.x,
+          y: el.y,
+          width: el.width,
+          height: el.height,
+          rotation: el.rotation,
+          curve: el.curve,
+          curved: el.curved,
+        };
+        const after = {
+          ...before,
+          curve,
+          curved: Math.abs(curve) > 1e-3,
+        };
+        deltas.push({ id: el.id, before, after });
+      }
+    }
+
+    if (deltas.length > 0) {
+      this.history.execute(new TransformElementsCommand(deltas));
+      this.notifyDocChange();
+    }
+  }
+
+  public setSelectedArrowCurved(curved: boolean): void {
+    const deltas: TransformDelta[] = [];
+    for (const el of this.getSelectedElements()) {
+      if ((el.type === 'arrow' || el.type === 'line') && !el.isLocked) {
+        const before = {
+          x: el.x,
+          y: el.y,
+          width: el.width,
+          height: el.height,
+          rotation: el.rotation,
+          curve: el.curve,
+          curved: el.curved,
+        };
+        let nextCurve = el.curve ?? 0;
+        if (curved && el.points.length === 2 && Math.abs(nextCurve) <= 1e-3) {
+          const dx = el.points[1].x - el.points[0].x;
+          const dy = el.points[1].y - el.points[0].y;
+          const dist = Math.hypot(dx, dy);
+          nextCurve = -Math.round(Math.max(24, Math.min(72, dist * 0.2)));
+        } else if (!curved) {
+          nextCurve = 0;
+        }
+        const after = {
+          ...before,
+          curve: nextCurve,
+          curved,
+        };
+        deltas.push({ id: el.id, before, after });
+      }
+    }
+
+    if (deltas.length > 0) {
+      this.history.execute(new TransformElementsCommand(deltas));
+      this.notifyDocChange();
+    }
+  }
+
+  public editSelectedLabel(): void {
+    const selected = this.getSelectedElements();
+    if (selected.length !== 1) return;
+    const el = selected[0];
+    if (el.type === 'rectangle' || el.type === 'ellipse') {
+      const center = this.camera.worldToScreen({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
+      this.openLabelEditorForElement(el, center);
+    } else if (el.type === 'arrow' || el.type === 'line') {
+      const apexScreen = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(el));
+      this.openLabelEditorForElement(el, apexScreen);
+    } else if (el.type === 'text') {
+      const topLeftScreen = this.camera.worldToScreen({ x: el.x, y: el.y });
+      this.options.onTextEditRequest?.({
+        element: el,
+        screenX: topLeftScreen.x,
+        screenY: topLeftScreen.y,
+        finish: (updatedText: string) => {
+          this.scene.updateElement(el.id, { text: updatedText });
+          this.notifyDocChange();
+        },
+      });
+    }
+  }
+
   // --- Exporting ---
 
   private getWysiwygImageDefaults(options?: ImageExportOptions): ImageExportOptions {
@@ -608,6 +773,76 @@ export class CanvasApp {
     return createBounds(topLeft.x - 4, topLeft.y - 4, bottomRight.x + 4, bottomRight.y + 4);
   }
 
+  private getLinearHandleAtPoint(
+    screenP: Point2D,
+    tolerance: number = 10
+  ): { element: LinearElement; handle: 'line-start' | 'line-curve' | 'line-end' } | null {
+    if (this.selectedIds.size !== 1) return null;
+    const [onlyId] = Array.from(this.selectedIds);
+    const el = this.scene.getElement(onlyId);
+    if (!el || el.isLocked || (el.type !== 'arrow' && el.type !== 'line') || el.points.length < 2) {
+      return null;
+    }
+
+    const pCurve = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(el));
+    if (Math.hypot(screenP.x - pCurve.x, screenP.y - pCurve.y) <= tolerance + 2) {
+      return { element: el, handle: 'line-curve' };
+    }
+
+    const pStart = this.camera.worldToScreen(localPointToWorld(el, el.points[0]));
+    if (Math.hypot(screenP.x - pStart.x, screenP.y - pStart.y) <= tolerance) {
+      return { element: el, handle: 'line-start' };
+    }
+
+    const pEnd = this.camera.worldToScreen(localPointToWorld(el, el.points[el.points.length - 1]));
+    if (Math.hypot(screenP.x - pEnd.x, screenP.y - pEnd.y) <= tolerance) {
+      return { element: el, handle: 'line-end' };
+    }
+
+    return null;
+  }
+
+  private openLabelEditorForElement(
+    targetEl: RectangleElement | EllipseElement | LineElement | ArrowElement,
+    anchorScreen: Point2D
+  ): void {
+    if (!this.options.onContainerLabelEditRequest) return;
+    const previousLabel = targetEl.label || '';
+    this.options.onContainerLabelEditRequest({
+      element: targetEl,
+      screenX: anchorScreen.x - 90,
+      screenY: anchorScreen.y - 24,
+      finish: (newLabel: string) => {
+        if (newLabel !== previousLabel) {
+          this.history.execute(
+            new TransformElementsCommand([
+              {
+                id: targetEl.id,
+                before: {
+                  x: targetEl.x,
+                  y: targetEl.y,
+                  width: targetEl.width,
+                  height: targetEl.height,
+                  rotation: targetEl.rotation,
+                  label: previousLabel,
+                },
+                after: {
+                  x: targetEl.x,
+                  y: targetEl.y,
+                  width: targetEl.width,
+                  height: targetEl.height,
+                  rotation: targetEl.rotation,
+                  label: newLabel,
+                },
+              },
+            ])
+          );
+          this.notifyDocChange();
+        }
+      },
+    });
+  }
+
   private onDoubleClick = (e: MouseEvent): void => {
     const screenP = this.getCanvasPoint(e);
     const worldP = this.camera.screenToWorld(screenP);
@@ -615,18 +850,10 @@ export class CanvasApp {
     if (!hit) return;
 
     if (hit.type === 'rectangle' || hit.type === 'ellipse') {
-      const containerEl = hit as RectangleElement | EllipseElement;
-      if (this.options.onContainerLabelEditRequest) {
-        this.options.onContainerLabelEditRequest({
-          element: containerEl,
-          screenX: screenP.x - 80,
-          screenY: screenP.y - 18,
-          finish: (newLabel: string) => {
-            this.scene.updateElement(containerEl.id, { label: newLabel } as any);
-            this.notifyDocChange();
-          },
-        });
-      }
+      this.openLabelEditorForElement(hit, screenP);
+    } else if (hit.type === 'arrow' || hit.type === 'line') {
+      const apexScreen = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(hit));
+      this.openLabelEditorForElement(hit, apexScreen);
     } else if (hit.type === 'text') {
       const textEl = hit as TextElement;
       if (this.options.onTextEditRequest) {
@@ -679,6 +906,24 @@ export class CanvasApp {
 
     // Select mode
     if (this.activeTool === 'select') {
+      const linearHit = this.getLinearHandleAtPoint(screenP, 10);
+      if (linearHit) {
+        const { element: linEl, handle } = linearHit;
+        this.activeLinearHandle = handle;
+        this.linearDragOrigin = {
+          id: linEl.id,
+          x: linEl.x,
+          y: linEl.y,
+          width: linEl.width,
+          height: linEl.height,
+          rotation: linEl.rotation,
+          points: linEl.points.map((p) => ({ x: p.x, y: p.y })),
+          curve: linEl.curve,
+          curved: linEl.curved,
+        };
+        return;
+      }
+
       const selScreenBounds = this.getSelectionScreenBounds();
       if (selScreenBounds) {
         const handle = getHandleAtPoint(screenP, selScreenBounds, 8);
@@ -700,17 +945,27 @@ export class CanvasApp {
           }
           return;
         } else if (handle) {
-          // Enter 8-Way Resize Mode
-          this.activeHandle = handle;
-          this.isResizing = true;
-          this.dragElementOrigins.clear();
-          for (const id of this.selectedIds) {
-            const el = this.scene.getElement(id);
-            if (el && !el.isLocked) {
-              this.dragElementOrigins.set(id, { x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation });
+          const singleSelected =
+            this.selectedIds.size === 1
+              ? this.scene.getElement(Array.from(this.selectedIds)[0])
+              : null;
+          const isLinearOnly =
+            singleSelected &&
+            (singleSelected.type === 'arrow' || singleSelected.type === 'line');
+
+          if (!isLinearOnly) {
+            // Enter 8-Way Resize Mode
+            this.activeHandle = handle;
+            this.isResizing = true;
+            this.dragElementOrigins.clear();
+            for (const id of this.selectedIds) {
+              const el = this.scene.getElement(id);
+              if (el && !el.isLocked) {
+                this.dragElementOrigins.set(id, { x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation });
+              }
             }
+            return;
           }
-          return;
         }
       }
 
@@ -854,59 +1109,126 @@ export class CanvasApp {
       return;
     }
 
-    // Text tool
+    // Text tool: defer opening the HTML textarea until pointerup finishes so canvas click doesn't steal focus
     if (this.activeTool === 'text') {
-      const id = `el_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const newTextEl: TextElement = {
-        id,
-        type: 'text',
-        x: worldP.x,
-        y: worldP.y,
-        width: 160,
-        height: 36,
-        rotation: 0,
-        zIndex: this.scene.getNextZIndex(),
-        isLocked: false,
-        groupIds: [],
-        style: {
-          strokeColor: this.options.theme === 'dark' ? '#F7F5F0' : '#171717',
-          fillColor: 'none',
-          strokeWidth: 0,
-          strokeStyle: 'solid',
-          opacity: 1.0,
-        },
-        text: 'Type text here...',
-        fontSize: 18,
-        fontFamily: 'Manrope, system-ui, sans-serif',
-        textAlign: 'left',
-        lineHeight: 1.4,
-      };
-
-      this.history.execute(new AddElementsCommand([newTextEl]));
-      this.selectElement(id);
-      this.notifyDocChange();
-      this.setTool('select');
-
-      if (this.options.onTextEditRequest) {
-        this.options.onTextEditRequest({
-          element: newTextEl,
-          screenX: screenP.x,
-          screenY: screenP.y,
-          finish: (updatedText: string) => {
-            if (updatedText !== newTextEl.text) {
-              const cmd = new TransformElementsCommand([
-                {
-                  id,
-                  before: { ...newTextEl } as any,
-                  after: { ...newTextEl, text: updatedText } as any,
-                },
-              ]);
-              this.history.execute(cmd);
-              this.notifyDocChange();
-            }
-          },
-        });
+      const linearHit = this.findLinearAtWorldPoint(worldP, 12);
+      if (linearHit) {
+        this.pendingTextAction = () => {
+          this.selectElement(linearHit.id);
+          const apexScreen = this.camera.worldToScreen(getLineOrArrowCurveApexWorld(linearHit));
+          this.setTool('select');
+          this.openLabelEditorForElement(linearHit, apexScreen);
+        };
+        return;
       }
+
+      if (this.textArrowMode) {
+        // Explicit "Write on arrow" mode awaits clicking an arrow/line
+        return;
+      }
+
+      const hit = this.scene.hitTest(worldP);
+      if (hit && (hit.type === 'rectangle' || hit.type === 'ellipse')) {
+        this.pendingTextAction = () => {
+          this.selectElement(hit.id);
+          this.setTool('select');
+          this.openLabelEditorForElement(hit, screenP);
+        };
+        return;
+      }
+
+      if (hit && hit.type === 'text') {
+        this.pendingTextAction = () => {
+          this.selectElement(hit.id);
+          this.setTool('select');
+          this.options.onTextEditRequest?.({
+            element: hit,
+            screenX: screenP.x,
+            screenY: screenP.y,
+            finish: (updatedText: string) => {
+              if (updatedText !== hit.text) {
+                this.history.execute(
+                  new TransformElementsCommand([
+                    {
+                      id: hit.id,
+                      before: { ...hit } as any,
+                      after: { ...hit, text: updatedText } as any,
+                    },
+                  ])
+                );
+                this.notifyDocChange();
+              }
+            },
+          });
+        };
+        return;
+      }
+
+      this.pendingTextAction = () => {
+        const id = `el_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const newTextEl: TextElement = {
+          id,
+          type: 'text',
+          x: worldP.x,
+          y: worldP.y,
+          width: 160,
+          height: 36,
+          rotation: 0,
+          zIndex: this.scene.getNextZIndex(),
+          isLocked: false,
+          groupIds: [],
+          style: {
+            strokeColor: this.options.theme === 'dark' ? '#F7F5F0' : '#171717',
+            fillColor: 'none',
+            strokeWidth: 0,
+            strokeStyle: 'solid',
+            opacity: 1.0,
+          },
+          text: '',
+          fontSize: 18,
+          fontFamily: 'Manrope, system-ui, sans-serif',
+          textAlign: 'left',
+          lineHeight: 1.4,
+        };
+
+        this.history.execute(new AddElementsCommand([newTextEl]));
+        this.selectElement(id);
+        this.notifyDocChange();
+        this.setTool('select');
+
+        if (this.options.onTextEditRequest) {
+          this.options.onTextEditRequest({
+            element: newTextEl,
+            screenX: screenP.x,
+            screenY: screenP.y,
+            finish: (updatedText: string) => {
+              if (!updatedText.trim()) {
+                const live = this.scene.getElement(id);
+                if (live) {
+                  this.history.execute(new DeleteElementsCommand([live]));
+                  this.selectedIds.delete(id);
+                  this.renderer.setOverlayState({ selectedElementIds: this.selectedIds });
+                  this.options.onSelectionChange?.(this.getSelectedIds());
+                  this.notifyDocChange();
+                }
+                return;
+              }
+              if (updatedText !== newTextEl.text) {
+                const cmd = new TransformElementsCommand([
+                  {
+                    id,
+                    before: { ...newTextEl } as any,
+                    after: { ...newTextEl, text: updatedText } as any,
+                  },
+                ]);
+                this.history.execute(cmd);
+                this.notifyDocChange();
+              }
+            },
+          });
+        }
+      };
+      return;
     }
   };
 
@@ -940,6 +1262,75 @@ export class CanvasApp {
           this.selectedIds.delete(hit.id);
           this.renderer.setOverlayState({ selectedElementIds: this.selectedIds });
           this.notifyDocChange();
+        }
+        return;
+      }
+
+      // Interactive Linear Connector Endpoints & Curve Bend Dragging
+      if (this.activeLinearHandle && this.linearDragOrigin) {
+        const origin = this.linearDragOrigin;
+        const currentEl = this.scene.getElement(origin.id) as LinearElement | undefined;
+        if (!currentEl) return;
+
+        if (this.activeLinearHandle === 'line-curve') {
+          if (origin.points.length === 2) {
+            const localDrag = worldPointToLocal(currentEl, worldP);
+            const newCurve = computeCurveFromControlPoint(origin.points[0], origin.points[1], localDrag, 6);
+            this.scene.updateElement(origin.id, {
+              curve: newCurve,
+              curved: Math.abs(newCurve) > 0,
+            } as any);
+          } else if (origin.points.length >= 3) {
+            const dxW = worldP.x - this.dragStartWorld.x;
+            const dyW = worldP.y - this.dragStartWorld.y;
+            const midIdx = Math.floor(origin.points.length / 2);
+            const updatedPoints = origin.points.map((p, idx) =>
+              idx === midIdx ? { x: p.x + dxW, y: p.y + dyW } : { x: p.x, y: p.y }
+            );
+            this.scene.updateElement(origin.id, {
+              points: updatedPoints,
+              curved: true,
+            } as any);
+          }
+          return;
+        }
+
+        // Moving start or end handle
+        if (Math.abs(origin.rotation) < 1e-6) {
+          const worldPts = origin.points.map((p) => ({ x: origin.x + p.x, y: origin.y + p.y }));
+          const targetIdx = this.activeLinearHandle === 'line-start' ? 0 : worldPts.length - 1;
+          worldPts[targetIdx] = { x: Math.round(worldP.x), y: Math.round(worldP.y) };
+
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          for (const wp of worldPts) {
+            if (wp.x < minX) minX = wp.x;
+            if (wp.y < minY) minY = wp.y;
+            if (wp.x > maxX) maxX = wp.x;
+            if (wp.y > maxY) maxY = wp.y;
+          }
+
+          const relPts = worldPts.map((wp) => ({ x: wp.x - minX, y: wp.y - minY }));
+          const hoveredShape = this.findBindableShapeAtPoint(worldP, origin.id, 14);
+          this.renderer.setOverlayState({ hoveredElementId: hoveredShape?.id ?? null });
+          this.scene.updateElement(origin.id, {
+            x: minX,
+            y: minY,
+            width: Math.max(0, maxX - minX),
+            height: Math.max(0, maxY - minY),
+            points: relPts,
+          } as any);
+        } else {
+          const localPt = worldPointToLocal(currentEl, worldP);
+          const updatedPts = origin.points.map((p, idx) =>
+            (this.activeLinearHandle === 'line-start' && idx === 0) ||
+            (this.activeLinearHandle === 'line-end' && idx === origin.points.length - 1)
+              ? { x: Math.round(localPt.x), y: Math.round(localPt.y) }
+              : { x: p.x, y: p.y }
+          );
+          this.scene.updateElement(origin.id, { points: updatedPts } as any);
         }
         return;
       }
@@ -1120,10 +1511,27 @@ export class CanvasApp {
     } else {
       // Hover hit testing and cursor updates
       if (this.activeTool === 'select') {
+        const linearHit = this.getLinearHandleAtPoint(screenP, 10);
+        if (linearHit) {
+          this.canvas.style.cursor = linearHit.handle === 'line-curve' ? 'grab' : 'crosshair';
+          return;
+        }
+
         const selScreenBounds = this.getSelectionScreenBounds();
         if (selScreenBounds) {
           const handle = getHandleAtPoint(screenP, selScreenBounds, 8);
-          if (handle) {
+          if (handle === 'rotate') {
+            this.canvas.style.cursor = getHandleCursor(handle);
+            return;
+          }
+          const singleSelected =
+            this.selectedIds.size === 1
+              ? this.scene.getElement(Array.from(this.selectedIds)[0])
+              : null;
+          const isLinearOnly =
+            singleSelected &&
+            (singleSelected.type === 'arrow' || singleSelected.type === 'line');
+          if (handle && !isLinearOnly) {
             this.canvas.style.cursor = getHandleCursor(handle);
             return;
           }
@@ -1136,14 +1544,168 @@ export class CanvasApp {
           this.renderer.setOverlayState({ hoveredElementId: this.hoveredId });
           this.canvas.style.cursor = this.hoveredId ? 'move' : 'default';
         }
+      } else if (this.activeTool === 'text') {
+        const linearHit = this.findLinearAtWorldPoint(worldP, 12);
+        const newHoverId = linearHit ? linearHit.id : null;
+        if (newHoverId !== this.hoveredId) {
+          this.hoveredId = newHoverId;
+          this.renderer.setOverlayState({ hoveredElementId: this.hoveredId });
+        }
+        this.canvas.style.cursor = linearHit ? 'pointer' : 'text';
       }
     }
   };
+
+  private findBindableShapeAtPoint(
+    worldP: Point2D,
+    ignoreId?: string,
+    threshold: number = 14
+  ): RectangleElement | EllipseElement | null {
+    const all = this.scene.getAllElements();
+    let best: RectangleElement | EllipseElement | null = null;
+    let bestArea = Infinity;
+
+    for (let i = all.length - 1; i >= 0; i--) {
+      const el = all[i];
+      if (el.id === ignoreId) continue;
+      if ((el.type === 'rectangle' || el.type === 'ellipse') && pointInBounds(worldP, expandBounds(boundsFromElement(el), threshold))) {
+        const area = Math.max(1, el.width * el.height);
+        if (area < bestArea) {
+          best = el;
+          bestArea = area;
+        }
+      }
+    }
+    return best;
+  }
+
+  private applyLinearEndpointBindings(
+    el: LinearElement,
+    checkStart: boolean,
+    checkEnd: boolean
+  ): void {
+    if (!el.points || el.points.length < 2) return;
+    const worldPts = el.points.map((p) => ({ x: el.x + p.x, y: el.y + p.y }));
+    const lastIdx = worldPts.length - 1;
+
+    if (checkStart) {
+      const targetStart = this.findBindableShapeAtPoint(worldPts[0], el.id, 14);
+      if (targetStart) {
+        el.startBinding = { elementId: targetStart.id, gap: 4 };
+        worldPts[0] = this.scene.getShapeAnchorPoint(targetStart, worldPts[1], 4);
+      } else {
+        el.startBinding = null;
+      }
+    }
+
+    if (checkEnd) {
+      const targetEnd = this.findBindableShapeAtPoint(worldPts[lastIdx], el.id, 14);
+      if (targetEnd) {
+        el.endBinding = { elementId: targetEnd.id, gap: 4 };
+        worldPts[lastIdx] = this.scene.getShapeAnchorPoint(targetEnd, worldPts[lastIdx - 1], 4);
+      } else {
+        el.endBinding = null;
+      }
+    }
+
+    if (Math.abs(el.rotation) < 1e-6) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const wp of worldPts) {
+        if (wp.x < minX) minX = wp.x;
+        if (wp.y < minY) minY = wp.y;
+        if (wp.x > maxX) maxX = wp.x;
+        if (wp.y > maxY) maxY = wp.y;
+      }
+      el.x = Math.round(minX);
+      el.y = Math.round(minY);
+      el.width = Math.max(0, Math.round(maxX - minX));
+      el.height = Math.max(0, Math.round(maxY - minY));
+      el.points = worldPts.map((wp) => ({
+        x: Math.round(wp.x - el.x),
+        y: Math.round(wp.y - el.y),
+      }));
+    }
+  }
+
+  private findLinearAtWorldPoint(worldP: Point2D, threshold: number = 12): LinearElement | null {
+    const all = this.scene.getAllElements();
+    for (let i = all.length - 1; i >= 0; i--) {
+      const el = all[i];
+      if ((el.type === 'arrow' || el.type === 'line') && hitTestElement(el, worldP, threshold)) {
+        return el;
+      }
+    }
+    return null;
+  }
 
   private onPointerUp = (): void => {
     if (!this.isPointerDown) return;
     this.isPointerDown = false;
     this.renderer.setOverlayState({ snapGuides: [], rotationAngleDeg: null });
+
+    if (this.pendingTextAction) {
+      const action = this.pendingTextAction;
+      this.pendingTextAction = null;
+      requestAnimationFrame(() => action());
+      return;
+    }
+
+    // Commit Linear Handle Edit (Curve / Endpoints) to History
+    if (this.activeLinearHandle && this.linearDragOrigin) {
+      const origin = this.linearDragOrigin;
+      const el = this.scene.getElement(origin.id) as LinearElement | undefined;
+      if (el) {
+        if (this.activeLinearHandle === 'line-start' || this.activeLinearHandle === 'line-end') {
+          this.applyLinearEndpointBindings(el, this.activeLinearHandle === 'line-start', this.activeLinearHandle === 'line-end');
+        }
+        this.renderer.setOverlayState({ hoveredElementId: null });
+
+        const changed =
+          el.x !== origin.x ||
+          el.y !== origin.y ||
+          el.width !== origin.width ||
+          el.height !== origin.height ||
+          el.curve !== origin.curve ||
+          el.curved !== origin.curved ||
+          JSON.stringify(el.points) !== JSON.stringify(origin.points);
+
+        if (changed) {
+          this.history.record(
+            new TransformElementsCommand([
+              {
+                id: origin.id,
+                before: {
+                  x: origin.x,
+                  y: origin.y,
+                  width: origin.width,
+                  height: origin.height,
+                  rotation: origin.rotation,
+                  points: origin.points.map((p) => ({ x: p.x, y: p.y })),
+                  curve: origin.curve,
+                  curved: origin.curved,
+                },
+                after: {
+                  x: el.x,
+                  y: el.y,
+                  width: el.width,
+                  height: el.height,
+                  rotation: el.rotation,
+                  points: el.points.map((p) => ({ x: p.x, y: p.y })),
+                  curve: el.curve,
+                  curved: el.curved,
+                },
+              },
+            ])
+          );
+          this.notifyDocChange();
+        }
+      }
+      this.activeLinearHandle = null;
+      this.linearDragOrigin = null;
+    }
 
     // Commit Rotation to History
     if (this.isRotating) {
@@ -1223,12 +1785,15 @@ export class CanvasApp {
           : this.inProgressElement.width > 5 || this.inProgressElement.height > 5;
 
       if (validSize) {
+        if (this.inProgressElement.type === 'arrow' || this.inProgressElement.type === 'line') {
+          this.applyLinearEndpointBindings(this.inProgressElement, true, true);
+        }
         this.history.execute(new AddElementsCommand([this.inProgressElement]));
         this.selectElement(this.inProgressElement.id);
         this.notifyDocChange();
       }
       this.inProgressElement = null;
-      this.renderer.setOverlayState({ inProgressElement: null });
+      this.renderer.setOverlayState({ inProgressElement: null, hoveredElementId: null });
       this.setTool('select');
     }
 
@@ -1250,7 +1815,20 @@ export class CanvasApp {
     }
   };
 
+  private isEditingText(activeEl: Element | null): boolean {
+    if (!activeEl) return false;
+    if (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT') {
+      return true;
+    }
+    const htmlEl = activeEl as HTMLElement;
+    return Boolean(htmlEl.isContentEditable || activeEl.closest?.('[contenteditable="true"]'));
+  }
+
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.isEditingText(document.activeElement)) {
+      return;
+    }
+
     const isMod = e.ctrlKey || e.metaKey;
 
     // Undo: Mod+Z
@@ -1276,22 +1854,16 @@ export class CanvasApp {
 
     // Copy: Mod+C
     if (isMod && e.key.toLowerCase() === 'c') {
-      const activeEl = document.activeElement;
-      if (activeEl?.tagName !== 'INPUT' && activeEl?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.copySelected();
-        return;
-      }
+      e.preventDefault();
+      this.copySelected();
+      return;
     }
 
     // Paste: Mod+V
     if (isMod && e.key.toLowerCase() === 'v') {
-      const activeEl = document.activeElement;
-      if (activeEl?.tagName !== 'INPUT' && activeEl?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.pasteFromClipboard();
-        return;
-      }
+      e.preventDefault();
+      this.pasteFromClipboard();
+      return;
     }
 
     // Lock/Unlock: Mod+Shift+L
@@ -1317,36 +1889,27 @@ export class CanvasApp {
 
     // Select All: Mod+A
     if (isMod && e.key.toLowerCase() === 'a') {
-      const activeEl = document.activeElement;
-      if (activeEl?.tagName !== 'INPUT' && activeEl?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.selectAll();
-        return;
-      }
+      e.preventDefault();
+      this.selectAll();
+      return;
     }
 
     // Delete / Backspace
     if (e.key === 'Delete' || e.key === 'Backspace') {
-      const activeEl = document.activeElement;
-      if (activeEl?.tagName !== 'INPUT' && activeEl?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.deleteSelected();
-        return;
-      }
+      e.preventDefault();
+      this.deleteSelected();
+      return;
     }
 
     // Spacebar Panning toggle
     if (e.code === 'Space' && !this.isSpacePanning) {
-      const activeEl = document.activeElement;
-      if (activeEl?.tagName !== 'INPUT' && activeEl?.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.isSpacePanning = true;
-        this.canvas.style.cursor = 'grab';
-      }
+      e.preventDefault();
+      this.isSpacePanning = true;
+      this.canvas.style.cursor = 'grab';
     }
 
     // Quick tool hotkeys
-    if (!isMod && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+    if (!isMod) {
       if (e.key === 'v' || e.key === 'V') this.setTool('select');
       if (e.key === 'h' || e.key === 'H') this.setTool('pan');
       if (e.key === 'r' || e.key === 'R') this.setTool('rectangle');

@@ -21,68 +21,70 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-brand-ink/60 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 transition-colors duration-200">
-      <div className="w-full max-w-xl bg-lne-surface border border-lne-border rounded-2xl shadow-tactile-lg flex flex-col overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-lne-border bg-lne-paper/80">
-          <div className="flex items-center gap-2.5 text-lne-text font-semibold text-sm">
-            <Blocks className="w-4 h-4 text-[#FF5B18]" />
-            <span className="font-sans text-base font-bold">Plugins & Extension Registry</span>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="w-full max-w-xl bg-[var(--ws-surface)] border border-[var(--ws-border-strong)] rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_48px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-xs">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--ws-border)] bg-[var(--ws-bg-deep)]">
+          <div className="flex items-center gap-2 text-[var(--ws-text-primary)] font-medium text-sm">
+            <Blocks className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+            <span>Plugins & extension registry</span>
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-lne-elevated text-lne-text-muted hover:text-lne-text rounded-full transition-colors">
-            <X className="w-4 h-4" />
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center hover:bg-[var(--ws-raised)] text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] rounded-lg ws-transition"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Description */}
-        <div className="px-6 py-3 bg-[#F5ECCC]/60 dark:bg-[#252522] border-b border-lne-border text-lne-text-secondary text-xs leading-relaxed font-sans">
-          ln(e) extensions execute inside sandboxed security boundaries with declared capability permissions.
+        <div className="px-6 py-3 bg-[var(--ws-bg)] border-b border-[var(--ws-border)] text-[var(--ws-text-secondary)] text-xs leading-relaxed">
+          Extensions execute inside sandboxed boundaries with declared capability permissions
         </div>
 
-        {/* Plugin List */}
-        <div className="p-6 flex flex-col gap-3.5 max-h-96 overflow-y-auto bg-lne-surface">
+        <div className="p-6 flex flex-col gap-3 max-h-96 overflow-y-auto bg-[var(--ws-surface)]">
           {plugins.map((plugin: PluginManifest) => (
             <div
               key={plugin.id}
-              className={`p-4 rounded-2xl border transition-all ${
+              className={`p-4 rounded-xl border ws-transition ${
                 plugin.enabled
-                  ? 'bg-lne-paper border-lne-border shadow-xs'
-                  : 'bg-lne-paper/40 border-lne-border/60 opacity-60'
+                  ? 'bg-[var(--ws-bg)] border-[var(--ws-border)]'
+                  : 'bg-[var(--ws-bg)] border-[var(--ws-border)] opacity-60'
               }`}
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
-                  <div className="flex items-center gap-2 font-semibold text-lne-text">
-                    <span className="font-sans text-sm font-bold">{plugin.name}</span>
-                    <span className="font-mono text-[10px] text-lne-text-muted px-1.5 py-0.5 rounded-full bg-lne-surface border border-lne-border">
+                  <div className="flex items-center gap-2 text-[var(--ws-text-primary)]">
+                    <span className="text-[13px] font-medium">{plugin.name}</span>
+                    <span className="font-mono text-[11px] text-[var(--ws-text-muted)] px-1.5 py-0.5 rounded bg-[var(--ws-surface)] border border-[var(--ws-border)] tabular-nums">
                       v{plugin.version}
                     </span>
                   </div>
-                  <p className="text-lne-text-secondary text-xs mt-1 leading-relaxed font-sans">{plugin.description}</p>
+                  <p className="text-[var(--ws-text-secondary)] text-xs mt-1 leading-relaxed">{plugin.description}</p>
                 </div>
 
                 <button
                   onClick={() => handleToggle(plugin.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 shadow-xs ${
+                  className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium ws-transition shrink-0 border ${
                     plugin.enabled
-                      ? 'bg-[#B6DD91]/30 border border-[#B6DD91] text-[#2E5516] dark:text-[#B6DD91]'
-                      : 'bg-white dark:bg-[#20201D] border border-lne-border text-lne-text-muted hover:text-lne-text'
+                      ? 'bg-[var(--ws-surface)] border-[var(--ws-border-strong)] text-[var(--ws-positive)]'
+                      : 'bg-[var(--ws-surface)] border-[var(--ws-border)] text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)]'
                   }`}
                 >
-                  <Power className="w-3.5 h-3.5" />
+                  <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{plugin.enabled ? 'Enabled' : 'Disabled'}</span>
                 </button>
               </div>
 
-              {/* Permissions Tags */}
-              <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-lne-border/60">
-                <span className="flex items-center gap-1 text-[10px] text-lne-text-muted font-mono">
-                  <Shield className="w-3 h-3 text-[#FF5B18]" />
+              <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-[var(--ws-border)]">
+                <span className="flex items-center gap-1.5 text-[11px] text-[var(--ws-text-muted)] font-mono">
+                  <Shield className="w-3.5 h-3.5" strokeWidth={1.5} />
                   Permissions:
                 </span>
-                <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                <div className="flex flex-wrap gap-1 font-mono text-[11px]">
                   {plugin.permissions.map((perm) => (
-                    <span key={perm} className="px-2 py-0.5 rounded-full bg-[#B8DDE0]/40 dark:bg-lne-elevated border border-lne-border/60 text-lne-text-secondary">
+                    <span
+                      key={perm}
+                      className="px-2 py-0.5 rounded bg-[var(--ws-surface)] border border-[var(--ws-border)] text-[var(--ws-text-secondary)]"
+                    >
                       {perm}
                     </span>
                   ))}
@@ -92,13 +94,12 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({ isOpen, onClose, plu
           ))}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end px-6 py-3.5 border-t border-lne-border bg-lne-paper/80 font-sans">
+        <div className="flex items-center justify-end px-6 py-4 border-t border-[var(--ws-border)] bg-[var(--ws-bg-deep)]">
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] font-bold shadow-sm transition-all text-xs"
+            className="h-8 flex items-center gap-1.5 px-4 rounded-lg bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)] hover:opacity-90 font-medium ws-transition text-xs"
           >
-            <Check className="w-3.5 h-3.5" />
+            <Check className="w-4 h-4" strokeWidth={1.5} />
             <span>Done</span>
           </button>
         </div>

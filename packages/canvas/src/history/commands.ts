@@ -42,8 +42,28 @@ export class DeleteElementsCommand implements ICommand {
 
 export interface TransformDelta {
   id: string;
-  before: { x: number; y: number; width: number; height: number; rotation: number; points?: any[] };
-  after: { x: number; y: number; width: number; height: number; rotation: number; points?: any[] };
+  before: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    points?: any[];
+    curve?: number;
+    curved?: boolean;
+    label?: string;
+  };
+  after: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    points?: any[];
+    curve?: number;
+    curved?: boolean;
+    label?: string;
+  };
 }
 
 export class TransformElementsCommand implements ICommand {

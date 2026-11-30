@@ -18,7 +18,10 @@ import {
   AlertCircle,
   X,
   PanelLeftClose,
-  PenTool
+  PenTool,
+  Upload,
+  HardDrive,
+  Database,
 } from 'lucide-react';
 import { FileNode } from '@lne/core';
 import { SerializableTagNode } from '@lne/parser';
@@ -51,7 +54,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setViewMode,
     setIsTemplatesModalOpen,
     setIsSidebarOpen,
+    confirmAction,
+    vaultKind,
+    vaultLabel,
+    openLocalFolder,
+    importVaultFiles,
+    setIsCommandPaletteOpen,
   } = useWorkspace();
+  const fileImportRef = React.useRef<HTMLInputElement>(null);
 
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
   const [collapsedTags, setCollapsedTags] = useState<Set<string>>(new Set());
@@ -91,9 +101,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       setNewFileInputPath(null);
       return;
     }
-    const name = trimmed.endsWith('.lnecanvas') || trimmed.endsWith('.md') || trimmed.endsWith('.markdown')
-      ? trimmed
-      : `${trimmed}.md`;
+    const name =
+      trimmed.endsWith('.lnecanvas') || trimmed.endsWith('.md') || trimmed.endsWith('.markdown')
+        ? trimmed
+        : `${trimmed}.md`;
     await createFile(parentDir, name);
     setFileNameInput('');
     setNewFileInputPath(null);
@@ -126,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (isCanvas) {
         newName = trimmed.endsWith('.lnecanvas') ? trimmed : `${trimmed}.lnecanvas`;
       } else if (isMd) {
-        newName = (trimmed.endsWith('.md') || trimmed.endsWith('.markdown')) ? trimmed : `${trimmed}.md`;
+        newName = trimmed.endsWith('.md') || trimmed.endsWith('.markdown') ? trimmed : `${trimmed}.md`;
       } else {
         const dotIndex = oldFilename.lastIndexOf('.');
         if (dotIndex > 0) {
@@ -158,7 +169,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       return (
         <div key={node.path} className="flex flex-col select-none">
           {renamingPath === node.path ? (
-            <div className="flex items-center px-2 py-1 bg-[#F5ECCC] dark:bg-[#2A2A26] rounded-xl mx-2 my-0.5" style={{ paddingLeft: `${depth * 14 + 10}px` }}>
+            <div
+              className="flex items-center px-2 py-1 mx-2 my-0.5"
+              style={{ paddingLeft: `${depth * 16 + 8}px` }}
+            >
               <input
                 type="text"
                 value={renameInput}
@@ -169,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
                 onBlur={() => handleRenameSubmit(node.path, node.isDirectory)}
                 autoFocus
-                className="w-full bg-white dark:bg-[#1E1E1C] border border-[#FF5B18] rounded-lg px-2.5 py-1 text-xs text-[#171717] dark:text-white outline-none font-mono"
+                className="w-full h-7 bg-[var(--ws-surface)] border border-[var(--ws-accent)] rounded-md px-2 text-xs text-[var(--ws-text-primary)] outline-none font-mono"
               />
             </div>
           ) : (
@@ -184,41 +198,59 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                 }
               }}
-              style={{ paddingLeft: `${depth * 14 + 10}px` }}
-              className={`group flex items-center justify-between py-1.5 pr-2 rounded-xl mx-1.5 my-0.5 text-xs cursor-pointer transition-all duration-150 ${
+              style={{ paddingLeft: `${depth * 16 + 8}px` }}
+              className={`group flex items-center justify-between h-8 pr-2 rounded-lg mx-2 text-[13px] cursor-pointer ws-transition ${
                 isActive
-                  ? 'bg-[#FFFFFF] dark:bg-[#22221F] text-[#171717] dark:text-[#FFCA08] font-bold shadow-xs border-l-2 border-[#FFCA08]'
-                  : 'text-[#171717]/70 dark:text-[#F7F5F0]/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 font-medium'
+                  ? 'bg-[var(--ws-surface)] dark:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] font-medium border border-[var(--ws-border)] dark:border-transparent dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                  : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] border border-transparent font-normal'
               }`}
             >
-              <div className="flex items-center gap-2 truncate">
+              <div className="flex items-center gap-2 min-w-0">
                 {isFolder ? (
                   <>
-                    {isCollapsed ? (
-                      <ChevronRight className="w-3.5 h-3.5 opacity-40 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5 opacity-40 shrink-0" />
-                    )}
-                    {isCollapsed ? (
-                      <Folder className="w-3.5 h-3.5 text-[#FFCA08] shrink-0" />
-                    ) : (
-                      <FolderOpen className="w-3.5 h-3.5 text-[#FFCA08] shrink-0" />
-                    )}
+                    <span className="w-3.5 h-4 flex items-center justify-center shrink-0 text-[var(--ws-text-muted)]">
+                      {isCollapsed ? (
+                        <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      )}
+                    </span>
+                    <span className="w-4 h-4 flex items-center justify-center shrink-0 text-[var(--ws-text-muted)]">
+                      {isCollapsed ? (
+                        <Folder className="w-4 h-4" strokeWidth={1.5} />
+                      ) : (
+                        <FolderOpen className="w-4 h-4" strokeWidth={1.5} />
+                      )}
+                    </span>
                   </>
-                ) : isCanvas ? (
-                  <PenTool className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#FF5B18]' : 'text-[#FFCA08]'}`} />
                 ) : (
-                  <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#FF5B18]' : 'opacity-40'}`} />
+                  <span
+                    className={`w-4 h-4 flex items-center justify-center shrink-0 ${
+                      isActive ? 'text-[var(--ws-accent)]' : 'text-[var(--ws-text-muted)]'
+                    }`}
+                  >
+                    {isCanvas ? (
+                      <PenTool className="w-4 h-4" strokeWidth={1.5} />
+                    ) : (
+                      <FileText className="w-4 h-4" strokeWidth={1.5} />
+                    )}
+                  </span>
                 )}
                 <span className="truncate">{node.name.replace(/\.(md|markdown|lnecanvas)$/i, '')}</span>
               </div>
 
-              {/* Action buttons on hover */}
-              <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 shrink-0 transition-opacity">
+              {/* Action buttons on hover (or visible on active row on touchscreens) */}
+              <div
+                className={`flex items-center gap-0.5 shrink-0 ws-transition ${
+                  isActive ? 'opacity-80 md:opacity-0 md:group-hover:opacity-100' : 'opacity-0 group-hover:opacity-100'
+                }`}
+              >
                 {isFolder && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
+                      setFileNameInput('');
+                      setNewFolderNameInput(null);
                       setNewFileInputPath(node.path);
                       setCollapsedFolders((prev) => {
                         const next = new Set(prev);
@@ -226,10 +258,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         return next;
                       });
                     }}
-                    className="p-1 hover:text-[#171717] dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10 rounded-md transition-colors"
-                    title="New Note in Folder"
+                    className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-black/5 dark:hover:bg-white/10 rounded ws-transition"
+                    title="New note in folder"
                   >
-                    <Plus className="w-3 h-3 opacity-70" />
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 )}
                 <button
@@ -238,66 +270,83 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     setRenamingPath(node.path);
                     setRenameInput(node.isDirectory ? node.name : node.name.replace(/\.(md|markdown|lnecanvas)$/i, ''));
                   }}
-                  className="p-1 hover:text-[#171717] dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10 rounded-md transition-colors"
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-black/5 dark:hover:bg-white/10 rounded ws-transition"
                   title="Rename"
                 >
-                  <Edit2 className="w-3 h-3 opacity-70" />
+                  <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm(`Delete ${node.name}?`)) {
-                      deleteFile(node.path);
+                    const ok = await confirmAction({
+                      title: `Delete ${node.isDirectory ? 'folder' : 'file'}`,
+                      message: `Delete "${node.name}"${node.isDirectory ? ' and all files inside it' : ''}?`,
+                      confirmLabel: 'Delete',
+                      destructive: true,
+                    });
+                    if (ok) {
+                      await deleteFile(node.path);
                     }
                   }}
-                  className="p-1 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors"
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-negative)] hover:bg-black/5 dark:hover:bg-white/10 rounded ws-transition"
                   title="Delete"
                 >
-                  <Trash2 className="w-3 h-3 opacity-70 hover:opacity-100 text-rose-500" />
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
           )}
 
-          {/* New file input in folder */}
           {newFileInputPath === node.path && (
-            <div className="flex items-center px-2 py-1 mx-2 my-0.5" style={{ paddingLeft: `${(depth + 1) * 14 + 10}px` }}>
+            <div className="flex items-center px-2 py-1 mx-2" style={{ paddingLeft: `${(depth + 1) * 16 + 8}px` }}>
               <input
                 type="text"
-                placeholder="Note name..."
+                placeholder="Note name"
                 value={fileNameInput}
                 onChange={(e) => setFileNameInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleCreateFileSubmit(node.path);
-                  if (e.key === 'Escape') setNewFileInputPath(null);
+                  if (e.key === 'Escape') {
+                    setFileNameInput('');
+                    setNewFileInputPath(null);
+                  }
+                }}
+                onBlur={() => {
+                  if (fileNameInput.trim()) handleCreateFileSubmit(node.path);
+                  else setNewFileInputPath(null);
                 }}
                 autoFocus
-                className="w-full bg-white dark:bg-[#1E1E1C] border border-[#FF5B18] rounded-xl px-2.5 py-1 text-xs text-[#171717] dark:text-white outline-none font-sans shadow-sm"
+                className="w-full h-7 bg-[var(--ws-surface)] border border-[var(--ws-accent)] rounded-md px-2 text-xs text-[var(--ws-text-primary)] outline-none"
               />
             </div>
           )}
 
-          {/* New folder input in folder */}
           {newFolderNameInput === node.path && (
-            <div className="flex items-center px-2 py-1 mx-2 my-0.5" style={{ paddingLeft: `${(depth + 1) * 14 + 10}px` }}>
+            <div className="flex items-center px-2 py-1 mx-2" style={{ paddingLeft: `${(depth + 1) * 16 + 8}px` }}>
               <input
                 type="text"
-                placeholder="Folder name..."
+                placeholder="Folder name"
                 value={fileNameInput}
                 onChange={(e) => setFileNameInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleCreateFolderSubmit(node.path);
-                  if (e.key === 'Escape') setNewFolderNameInput(null);
+                  if (e.key === 'Escape') {
+                    setFileNameInput('');
+                    setNewFolderNameInput(null);
+                  }
+                }}
+                onBlur={() => {
+                  if (fileNameInput.trim()) handleCreateFolderSubmit(node.path);
+                  else setNewFolderNameInput(null);
                 }}
                 autoFocus
-                className="w-full bg-white dark:bg-[#1E1E1C] border border-[#FF5B18] rounded-xl px-2.5 py-1 text-xs text-[#171717] dark:text-white outline-none font-sans shadow-sm"
+                className="w-full h-7 bg-[var(--ws-surface)] border border-[var(--ws-accent)] rounded-md px-2 text-xs text-[var(--ws-text-primary)] outline-none"
               />
             </div>
           )}
 
-          {/* Recursive children */}
           {isFolder && !isCollapsed && node.children && (
-            <div>{renderTree(node.children, depth + 1)}</div>
+            <div className="flex flex-col gap-0.5">{renderTree(node.children, depth + 1)}</div>
           )}
         </div>
       );
@@ -316,36 +365,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
               setSearchQuery(`tag:${node.fullPath}`);
               setActiveSidebarTab('search');
             }}
-            style={{ paddingLeft: `${depth * 14 + 10}px` }}
-            className="flex items-center justify-between py-1.5 pr-2.5 rounded-xl mx-1.5 my-0.5 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-xs group transition-colors"
+            style={{ paddingLeft: `${depth * 16 + 8}px` }}
+            className="flex items-center justify-between h-8 pr-2 rounded-lg mx-2 hover:bg-[var(--ws-raised)] cursor-pointer text-[13px] group ws-transition"
           >
-            <div className="flex items-center gap-1.5 text-[#171717]/70 dark:text-[#F7F5F0]/70 group-hover:text-[#FF5B18] truncate">
+            <div className="flex items-center gap-2 text-[var(--ws-text-secondary)] group-hover:text-[var(--ws-text-primary)] truncate">
               {hasChildren ? (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleTag(node.fullPath);
                   }}
-                  className="p-0.5 hover:text-[#171717] dark:hover:text-white"
+                  className="w-4 h-4 flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)]"
                 >
                   {isCollapsed ? (
-                    <ChevronRight className="w-3 h-3 opacity-50" />
+                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   ) : (
-                    <ChevronDown className="w-3 h-3 opacity-50" />
+                    <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
                   )}
                 </button>
               ) : (
-                <Hash className="w-3.5 h-3.5 text-[#B6DD91]" />
+                <span className="w-4 h-4 flex items-center justify-center shrink-0 text-[var(--ws-text-muted)]">
+                  <Hash className="w-4 h-4" strokeWidth={1.5} />
+                </span>
               )}
-              <span className="truncate font-sans font-medium">{node.segment}</span>
+              <span className="truncate">{node.segment}</span>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#B8DDE0]/40 dark:bg-white/10 text-[#171717]/70 dark:text-white/70 font-semibold">
+            <span className="text-xs font-mono text-[var(--ws-text-muted)] tabular-nums">
               {node.count}
             </span>
           </div>
 
           {hasChildren && !isCollapsed && (
-            <div>{renderTagTree(node.children, depth + 1)}</div>
+            <div className="flex flex-col gap-0.5">{renderTagTree(node.children, depth + 1)}</div>
           )}
         </div>
       );
@@ -354,47 +405,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   if (!isOpen) return null;
 
+  const tabClass = (active: boolean) =>
+    `h-7 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 ws-transition ${
+      active
+        ? 'bg-[var(--ws-active-bg)] text-[var(--ws-active-text)]'
+        : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]/60'
+    }`;
+
   return (
-    <aside className="w-64 border-r border-[#171717]/10 dark:border-white/10 bg-[#F7F5F0]/60 dark:bg-[#1A1A18]/90 flex flex-col shrink-0 select-none transition-colors duration-200">
-      {/* 1. Sidebar Navigation Header & Tabs */}
-      <div className="p-2.5 border-b border-[#171717]/10 dark:border-white/10 flex items-center gap-1.5">
-        <div className="flex items-center bg-[#FFFFFF] dark:bg-[#252522] p-1 rounded-full border border-[#171717]/10 dark:border-white/10 gap-1 shadow-xs flex-1">
+    <aside className="w-64 h-full border-r border-[var(--ws-border)] bg-[var(--ws-bg-deep)] flex flex-col shrink-0 select-none ws-transition">
+      {/* 1. Sidebar Tab Switcher */}
+      <div className="p-2.5 border-b border-[var(--ws-border)] flex items-center gap-1.5">
+        <div className="flex items-center bg-[var(--ws-surface)] dark:bg-[#20201D] p-1 rounded-[10px] border border-[var(--ws-border)] gap-0.5 flex-1 min-w-0">
           <button
             onClick={() => setActiveSidebarTab('files')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs transition-all ${
-              activeSidebarTab === 'files'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white font-medium'
-            }`}
-            title="File Explorer"
+            className={`flex-1 px-1.5 ${tabClass(activeSidebarTab === 'files')}`}
+            title="File explorer"
           >
-            <FolderTree className="w-3.5 h-3.5" />
-            <span className="font-sans">Files</span>
+            <FolderTree className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span className="truncate">Files</span>
           </button>
 
           <button
             onClick={() => setActiveSidebarTab('search')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs transition-all ${
-              activeSidebarTab === 'search'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white font-medium'
-            }`}
-            title="Search Workspace"
+            className={`flex-1 px-1.5 ${tabClass(activeSidebarTab === 'search')}`}
+            title="Search workspace"
           >
-            <Search className="w-3.5 h-3.5" />
-            <span className="font-sans">Search</span>
+            <Search className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span className="truncate">Search</span>
           </button>
 
           <button
             onClick={() => setActiveSidebarTab('tags')}
-            className={`p-1.5 rounded-full text-xs transition-all ${
-              activeSidebarTab === 'tags'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white font-medium'
-            }`}
-            title="Taxonomy & Tags"
+            className={`w-7 shrink-0 ${tabClass(activeSidebarTab === 'tags')}`}
+            title="Tags"
           >
-            <Tag className="w-3.5 h-3.5" />
+            <Tag className="w-4 h-4" strokeWidth={1.5} />
           </button>
 
           <button
@@ -402,118 +448,131 @@ export const Sidebar: React.FC<SidebarProps> = ({
               setActiveSidebarTab('graph');
               setViewMode('graph');
             }}
-            className={`p-1.5 rounded-full text-xs transition-all ${
-              activeSidebarTab === 'graph'
-                ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] font-bold shadow-sm'
-                : 'text-[#171717]/60 dark:text-[#F7F5F0]/60 hover:text-[#171717] dark:hover:text-white'
-            }`}
-            title="Knowledge Graph Canvas"
+            className={`w-7 shrink-0 ${tabClass(activeSidebarTab === 'graph')}`}
+            title="Knowledge graph"
           >
-            <Share2 className="w-3.5 h-3.5" />
+            <Share2 className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Collapse Sidebar Button (Desktop & Mobile) */}
         <button
           onClick={() => {
             if (onClose) onClose();
             else setIsSidebarOpen(false);
           }}
-          className="p-1.5 hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/50 dark:text-white/40 hover:text-[#171717] dark:hover:text-white rounded-full transition-colors"
-          title="Collapse Explorer Panel (⌥B)"
+          className="md:hidden w-7 h-7 shrink-0 flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] rounded-lg hover:bg-[var(--ws-raised)] ws-transition"
+          title="Collapse explorer (⌥B)"
         >
-          <PanelLeftClose className="w-3.5 h-3.5" />
+          <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
       {/* 2. Content Area */}
-      <div className="flex-1 overflow-y-auto py-2.5">
+      <div className="flex-1 overflow-y-auto py-3">
         {/* FILES TAB */}
         {activeSidebarTab === 'files' && (
           <div>
-            {/* Section Header with contextual action controls */}
-            <div className="flex items-center justify-between px-3.5 pb-2 text-[11px] font-bold text-[#171717]/50 dark:text-white/40 tracking-wider">
-              <span>EXPLORER</span>
+            <div className="flex items-center justify-between px-4 pb-2 text-xs font-medium text-[var(--ws-text-muted)]">
+              <span>Explorer</span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsTemplatesModalOpen(true)}
-                  className="p-1 hover:text-[#FF5B18] hover:bg-black/5 dark:hover:bg-white/5 rounded-md transition-colors"
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] rounded ws-transition"
                   title="New note from template"
                 >
-                  <LayoutTemplate className="w-3.5 h-3.5 text-[#FF5B18]" />
+                  <LayoutTemplate className="w-4 h-4" strokeWidth={1.5} />
                 </button>
                 <button
                   onClick={() => createFile('/', 'Untitled Canvas.lnecanvas')}
-                  className="p-1 hover:text-[#FF5B18] hover:bg-black/5 dark:hover:bg-white/5 rounded-md transition-colors"
-                  title="New visual canvas"
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] rounded ws-transition"
+                  title="New canvas"
                 >
-                  <PenTool className="w-3.5 h-3.5 text-[#FFCA08]" />
+                  <PenTool className="w-4 h-4" strokeWidth={1.5} />
                 </button>
                 <button
-                  onClick={() => setNewFileInputPath('/')}
-                  className="p-1 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-md transition-colors"
+                  onClick={() => {
+                    setFileNameInput('');
+                    setNewFolderNameInput(null);
+                    setNewFileInputPath('/');
+                  }}
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] rounded ws-transition"
                   title="New blank note"
                 >
-                  <Plus className="w-3.5 h-3.5 opacity-70" />
+                  <Plus className="w-4 h-4" strokeWidth={1.5} />
                 </button>
                 <button
-                  onClick={() => setNewFolderNameInput('/')}
-                  className="p-1 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-md transition-colors"
+                  onClick={() => {
+                    setFileNameInput('');
+                    setNewFileInputPath(null);
+                    setNewFolderNameInput('/');
+                  }}
+                  className="p-1 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] rounded ws-transition"
                   title="New folder"
                 >
-                  <FolderPlus className="w-3.5 h-3.5 opacity-70" />
+                  <FolderPlus className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
 
-            {/* Root new file input */}
             {newFileInputPath === '/' && (
-              <div className="px-3.5 py-1">
+              <div className="px-3 py-1">
                 <input
                   type="text"
-                  placeholder="Note title..."
+                  placeholder="Note title"
                   value={fileNameInput}
                   onChange={(e) => setFileNameInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleCreateFileSubmit('/');
-                    if (e.key === 'Escape') setNewFileInputPath(null);
+                    if (e.key === 'Escape') {
+                      setFileNameInput('');
+                      setNewFileInputPath(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (fileNameInput.trim()) handleCreateFileSubmit('/');
+                    else setNewFileInputPath(null);
                   }}
                   autoFocus
-                  className="w-full bg-white dark:bg-[#20201D] border border-[#FF5B18] rounded-xl px-2.5 py-1.5 text-xs text-[#171717] dark:text-white outline-none font-sans shadow-sm"
+                  className="w-full h-8 bg-[var(--ws-surface)] border border-[var(--ws-accent)] rounded-lg px-3 text-xs text-[var(--ws-text-primary)] outline-none"
                 />
               </div>
             )}
 
-            {/* Root new folder input */}
             {newFolderNameInput === '/' && (
-              <div className="px-3.5 py-1">
+              <div className="px-3 py-1">
                 <input
                   type="text"
-                  placeholder="Folder name..."
+                  placeholder="Folder name"
                   value={fileNameInput}
                   onChange={(e) => setFileNameInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleCreateFolderSubmit('/');
-                    if (e.key === 'Escape') setNewFolderNameInput(null);
+                    if (e.key === 'Escape') {
+                      setFileNameInput('');
+                      setNewFolderNameInput(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (fileNameInput.trim()) handleCreateFolderSubmit('/');
+                    else setNewFolderNameInput(null);
                   }}
                   autoFocus
-                  className="w-full bg-white dark:bg-[#20201D] border border-[#FF5B18] rounded-xl px-2.5 py-1.5 text-xs text-[#171717] dark:text-white outline-none font-sans shadow-sm"
+                  className="w-full h-8 bg-[var(--ws-surface)] border border-[var(--ws-accent)] rounded-lg px-3 text-xs text-[var(--ws-text-primary)] outline-none"
                 />
               </div>
             )}
 
-            {/* File Tree */}
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-0.5">
               {fileTree.length > 0 ? (
                 renderTree(fileTree)
               ) : (
-                <div className="p-6 text-center text-xs text-[#171717]/50 dark:text-white/50">
-                  <p>No notes in workspace.</p>
+                <div className="p-6 text-center text-xs text-[var(--ws-text-muted)]">
+                  <p>No notes in workspace</p>
                   <button
                     onClick={() => createFile('/', 'Welcome.md')}
-                    className="mt-3 px-3 py-1.5 rounded-full bg-[#171717] dark:bg-[#FFCA08] text-white dark:text-[#171717] font-semibold text-xs"
+                    className="mt-3 h-8 px-3 rounded-lg bg-[var(--ws-accent)] text-white dark:bg-[#ededed] dark:text-[#0f0f10] font-medium text-xs"
                   >
-                    Create first note
+                    Create note
                   </button>
                 </div>
               )}
@@ -523,58 +582,63 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* SEARCH TAB */}
         {activeSidebarTab === 'search' && (
-          <div className="px-3.5 flex flex-col gap-3">
+          <div className="px-3 flex flex-col gap-3">
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search notes (e.g. tag:cs)..."
+                placeholder="Search notes"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
-                className="w-full bg-white dark:bg-[#20201D] border border-[#171717]/15 dark:border-white/15 focus:border-[#FF5B18] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#171717] dark:text-white outline-none font-sans shadow-xs transition-colors"
+                className="w-full h-8 bg-[var(--ws-surface)] border border-[var(--ws-border)] focus:border-[var(--ws-accent)] rounded-lg pl-8 pr-8 text-xs text-[var(--ws-text-primary)] outline-none ws-transition"
               />
-              <Search className="w-3.5 h-3.5 opacity-40 absolute left-2.5 top-2.5" />
+              <Search className="w-4 h-4 text-[var(--ws-text-muted)] absolute left-2.5 top-2" strokeWidth={1.5} />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-2.5 text-[#171717]/40 dark:text-white/40 hover:text-[#171717]"
+                  className="absolute right-2 top-2 text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)]"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               )}
             </div>
 
             {brokenLinks.length > 0 && (
-              <div className="p-3 rounded-2xl bg-[#FFCA08]/15 border border-[#FFCA08]/40 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-[#171717] dark:text-[#FFCA08] mb-1">
-                  <AlertCircle className="w-3.5 h-3.5 text-[#FF5B18]" />
-                  <span>Unresolved Links ({brokenLinks.length})</span>
+              <div className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] text-xs">
+                <div className="flex items-center gap-2 font-medium text-[var(--ws-text-primary)] mb-1">
+                  <AlertCircle className="w-4 h-4 text-[var(--ws-accent)]" strokeWidth={1.5} />
+                  <span className="tabular-nums">Unresolved links ({brokenLinks.length})</span>
                 </div>
-                <div className="text-[11px] text-[#171717]/70 dark:text-white/70 truncate font-mono">
+                <div className="text-xs text-[var(--ws-text-muted)] truncate font-mono">
                   {brokenLinks.map((b) => b.target).join(', ')}
                 </div>
               </div>
             )}
 
-            {/* Search Match Count */}
-            <div className="text-[11px] text-[#171717]/50 dark:text-white/40 font-mono flex items-center justify-between">
-              <span>{searchQuery ? `${searchResults.length} matches found` : 'Type to search workspace'}</span>
-              {searchQuery && <span className="text-[#FF5B18] font-bold">BM25</span>}
+            <div className="text-xs text-[var(--ws-text-muted)] font-mono flex items-center justify-between px-1 tabular-nums">
+              <span>{searchQuery ? `${searchResults.length} matches` : 'Type to search'}</span>
+              {searchQuery && <span className="text-[var(--ws-accent)]">BM25</span>}
             </div>
 
-            {/* Results List */}
             <div className="flex flex-col gap-2">
               {searchResults.map((r, i) => (
                 <div
                   key={`${r.path}-${r.line}-${i}`}
-                  onClick={() => openFile(r.path)}
-                  className="p-3 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 hover:border-[#171717] dark:hover:border-white cursor-pointer transition-colors group shadow-xs"
+                  onClick={() => {
+                    openFile(r.path);
+                    if (onClose && window.innerWidth < 768) {
+                      onClose();
+                    }
+                  }}
+                  className="p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] cursor-pointer ws-transition group"
                 >
-                  <div className="flex items-center justify-between text-xs font-bold text-[#FF5B18] mb-1">
-                    <span className="truncate group-hover:underline">{r.title}</span>
-                    <span className="text-[10px] font-mono text-[#171717]/40 dark:text-white/40 font-normal">Line {r.line}</span>
+                  <div className="flex items-center justify-between text-xs font-medium text-[var(--ws-text-primary)] mb-1.5">
+                    <span className="truncate group-hover:text-[var(--ws-accent)] ws-transition">{r.title}</span>
+                    <span className="text-[11px] font-mono text-[var(--ws-text-muted)] tabular-nums shrink-0 ml-2">
+                      L{r.line}
+                    </span>
                   </div>
-                  <div className="text-[11px] text-[#171717]/70 dark:text-white/70 line-clamp-2 font-mono bg-[#F7F5F0] dark:bg-[#171717] p-1.5 rounded-lg border border-[#171717]/5 dark:border-white/5">
+                  <div className="text-xs text-[var(--ws-text-secondary)] line-clamp-2 font-mono bg-[var(--ws-bg)] p-2 rounded-md border border-[var(--ws-border)]">
                     {r.snippet}
                   </div>
                 </div>
@@ -585,15 +649,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* TAGS TAB */}
         {activeSidebarTab === 'tags' && (
-          <div className="px-3.5 flex flex-col gap-1.5">
-            <div className="text-[11px] font-bold text-[#171717]/50 dark:text-white/40 tracking-wider mb-1">
-              TAXONOMY
+          <div className="flex flex-col gap-1">
+            <div className="px-4 pb-2 text-xs font-medium text-[var(--ws-text-muted)]">
+              Taxonomy
             </div>
             {tagTree.length > 0 ? (
               renderTagTree(tagTree)
             ) : (
-              <div className="text-[#171717]/40 dark:text-white/40 italic py-4 text-xs text-center">
-                No tags defined in workspace
+              <div className="text-[var(--ws-text-muted)] py-6 text-xs text-center">
+                No tags in workspace
               </div>
             )}
           </div>
@@ -601,18 +665,78 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* GRAPH TAB */}
         {activeSidebarTab === 'graph' && (
-          <div className="px-3.5 py-2 text-xs text-[#171717]/70 dark:text-white/70 space-y-3">
+          <div className="px-4 py-1 text-xs text-[var(--ws-text-secondary)] space-y-3">
             <p className="leading-relaxed">
-              Interactive force-directed knowledge graph displays bidirectional linkages and clusters.
+              Force-directed graph of note linkages and shared tags.
             </p>
             <button
-              onClick={() => setViewMode('graph')}
-              className="w-full py-2.5 bg-[#171717] dark:bg-[#FFCA08] hover:bg-[#FF5B18] text-white dark:text-[#171717] rounded-full text-xs font-bold transition-all shadow-sm"
+              onClick={() => {
+                setViewMode('graph');
+                if (onClose && window.innerWidth < 768) {
+                  onClose();
+                }
+              }}
+              className="w-full h-8 bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)] hover:opacity-90 rounded-lg text-xs font-medium ws-transition"
             >
-              Open Full Graph Canvas
+              Open graph view
             </button>
           </div>
         )}
+      </div>
+
+      {/* Vault Footer: Storage mode, Open folder & Import */}
+      <div className="px-3 py-2.5 border-t border-[var(--ws-border)] bg-[var(--ws-bg)] flex flex-col gap-2 shrink-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ws-text-muted)] font-mono">
+          <div className="flex items-center gap-1.5 min-w-0 truncate">
+            {vaultKind === 'disk' ? (
+              <HardDrive className="w-3.5 h-3.5 text-[var(--ws-positive)] shrink-0" strokeWidth={1.5} />
+            ) : (
+              <Database className="w-3.5 h-3.5 text-[var(--ws-accent)] shrink-0" strokeWidth={1.5} />
+            )}
+            <span className="truncate">{vaultLabel}</span>
+          </div>
+          <button
+            onClick={() => setIsCommandPaletteOpen(true)}
+            className="px-1.5 py-0.5 rounded border border-[var(--ws-border)] bg-[var(--ws-surface)] hover:text-[var(--ws-text-primary)] text-[10px] shrink-0 ws-transition"
+            title="Command Palette (⌘K)"
+          >
+            ⌘K
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => openLocalFolder()}
+            className="flex-1 h-7 px-2 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] hover:bg-[var(--ws-raised)] hover:border-[var(--ws-border-strong)] text-[11px] font-medium text-[var(--ws-text-primary)] flex items-center justify-center gap-1.5 ws-transition"
+            title="Open an Obsidian or Markdown folder from disk"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+            <span>Open folder</span>
+          </button>
+
+          <button
+            onClick={() => fileImportRef.current?.click()}
+            className="flex-1 h-7 px-2 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] hover:bg-[var(--ws-raised)] hover:border-[var(--ws-border-strong)] text-[11px] font-medium text-[var(--ws-text-primary)] flex items-center justify-center gap-1.5 ws-transition"
+            title="Import .md, .lnecanvas, or image files"
+          >
+            <Upload className="w-3.5 h-3.5 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+            <span>Import</span>
+          </button>
+
+          <input
+            ref={fileImportRef}
+            type="file"
+            multiple
+            accept=".md,.markdown,.lnecanvas,.txt,.json,image/*"
+            className="hidden"
+            onChange={async (e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                await importVaultFiles(e.target.files);
+                e.target.value = '';
+              }
+            }}
+          />
+        </div>
       </div>
     </aside>
   );

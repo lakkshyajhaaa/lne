@@ -13,7 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Sparkles,
+  PenTool,
   Undo2,
   Redo2,
   Download,
@@ -28,6 +28,8 @@ import {
   Zap,
   ClipboardCopy,
   FileText,
+  AlertTriangle,
+  Code2,
 } from 'lucide-react';
 import {
   CanvasApp,
@@ -41,6 +43,8 @@ import {
   TextElement,
   RectangleElement,
   EllipseElement,
+  LineElement,
+  ArrowElement,
   FillStyle,
   createPdfFromJpeg,
   downloadPdf,
@@ -48,7 +52,7 @@ import {
 import { useWorkspace } from '../../context/WorkspaceContext.js';
 
 interface TextOverlayState {
-  element: TextElement | RectangleElement | EllipseElement;
+  element: TextElement | RectangleElement | EllipseElement | LineElement | ArrowElement;
   screenX: number;
   screenY: number;
   text: string;
@@ -59,27 +63,50 @@ const STROKE_COLORS = [
   { label: 'Ink', value: '#171717' },
   { label: 'Paper', value: '#F7F5F0' },
   { label: 'Coral', value: '#FF5B18' },
-  { label: 'Yellow', value: '#FFCA08' },
-  { label: 'Green', value: '#B6DD91' },
-  { label: 'Blue', value: '#B8DDE0' },
+  { label: 'Amber', value: '#D97706' },
+  { label: 'Green', value: '#16A34A' },
+  { label: 'Slate', value: '#475569' },
 ];
 
 const FILL_COLORS = [
   { label: 'None', value: 'none' },
-  { label: 'Cream', value: '#F5ECCC' },
-  { label: 'Pale Coral', value: '#FDE8E1' },
-  { label: 'Soft Green', value: '#EAF5DF' },
-  { label: 'Soft Blue', value: '#E8F5F6' },
-  { label: 'Ink', value: '#252522' },
+  { label: 'Paper', value: '#FFFFFF' },
+  { label: 'Butter', value: '#F5ECCC' },
+  { label: 'Stone', value: '#E9E6DD' },
+  { label: 'Mint', value: '#D4F5DD' },
+  { label: 'Charcoal', value: '#262624' },
 ];
 
 export const CanvasWorkspace: React.FC = () => {
-  const { activeContent, activeFilePath, theme, updateContent, openFile, registerActiveCanvasApp } = useWorkspace();
+  const { activeContent, activeFilePath, theme, updateContent, openFile, setViewMode, registerActiveCanvasApp } = useWorkspace();
   const containerRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<CanvasApp | null>(null);
+  const activeContentRef = useRef<string>(activeContent);
+  const lastEmittedContentRef = useRef<string | null>(null);
+  activeContentRef.current = activeContent;
 
   const [activeTool, setActiveTool] = useState<CanvasToolType>('select');
+  const [textArrowMode, setTextArrowMode] = useState<boolean>(false);
   const [selectedCount, setSelectedCount] = useState<number>(0);
+  const [selectedLinear, setSelectedLinear] = useState<{
+    hasLinear: boolean;
+    curve: number;
+    curved: boolean;
+    canEditLabel: boolean;
+    hasLabel: boolean;
+    fillStyle: FillStyle;
+    strokeWidth: number;
+    strokeStyle: 'solid' | 'dashed' | 'dotted';
+  }>({
+    hasLinear: false,
+    curve: 0,
+    curved: false,
+    canEditLabel: false,
+    hasLabel: false,
+    fillStyle: 'solid',
+    strokeWidth: 2,
+    strokeStyle: 'solid',
+  });
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [canUndo, setCanUndo] = useState<boolean>(false);
   const [canRedo, setCanRedo] = useState<boolean>(false);
@@ -89,9 +116,9 @@ export const CanvasWorkspace: React.FC = () => {
   const [exportFraming, setExportFraming] = useState<'content' | 'viewport'>('viewport');
   const [includeGrid, setIncludeGrid] = useState<boolean>(true);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close export menu on click outside
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
@@ -106,29 +133,35 @@ export const CanvasWorkspace: React.FC = () => {
     };
   }, [isExportMenuOpen]);
 
-  // Parse document from activeContent or create a blank one
-  const getInitialDoc = useCallback((): CanvasDocument => {
-    if (activeContent && activeContent.trim().startsWith('{')) {
-      try {
-        return deserializeCanvasDocument(activeContent);
-      } catch (err) {
-        console.warn('Failed to parse existing canvas JSON, creating fresh canvas:', err);
+  const parseCanvasContent = useCallback(
+    (content: string, filePath: string | null): { doc: CanvasDocument; error: string | null } => {
+      const emptyDoc: CanvasDocument = {
+        version: CANVAS_SCHEMA_VERSION,
+        metadata: {
+          title: filePath ? filePath.split('/').pop()?.replace(/\.lnecanvas$/, '') || 'Canvas' : 'Canvas',
+          created: Date.now(),
+          modified: Date.now(),
+          generator: 'ln(e) Canvas',
+        },
+        elements: [],
+      };
+
+      if (!content || !content.trim()) {
+        return { doc: emptyDoc, error: null };
       }
-    }
 
-    return {
-      version: CANVAS_SCHEMA_VERSION,
-      metadata: {
-        title: activeFilePath ? activeFilePath.split('/').pop()?.replace(/\.lnecanvas$/, '') || 'Canvas' : 'Canvas',
-        created: Date.now(),
-        modified: Date.now(),
-        generator: 'ln(e) Canvas',
-      },
-      elements: [],
-    };
-  }, [activeContent, activeFilePath]);
+      try {
+        return { doc: deserializeCanvasDocument(content), error: null };
+      } catch (err) {
+        return {
+          doc: emptyDoc,
+          error: err instanceof Error ? err.message : 'Invalid .lnecanvas JSON structure',
+        };
+      }
+    },
+    []
+  );
 
-  // Mount CanvasApp
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -137,25 +170,75 @@ export const CanvasWorkspace: React.FC = () => {
       appRef.current = null;
     }
 
-    const doc = getInitialDoc();
+    const { doc, error } = parseCanvasContent(activeContentRef.current, activeFilePath);
+    setParseError(error);
+
+    const syncSelectionMeta = (instance: CanvasApp) => {
+      const selectedEls = instance.getSelectedElements();
+      const linearEls = selectedEls.filter(
+        (el): el is LineElement | ArrowElement => el.type === 'arrow' || el.type === 'line'
+      );
+      const firstLinear = linearEls[0];
+      const singleEl = selectedEls.length === 1 ? selectedEls[0] : null;
+      const canEditLabel = Boolean(
+        singleEl &&
+          (singleEl.type === 'rectangle' ||
+            singleEl.type === 'ellipse' ||
+            singleEl.type === 'arrow' ||
+            singleEl.type === 'line' ||
+            singleEl.type === 'text')
+      );
+      const hasLabel = Boolean(
+        singleEl &&
+          ((singleEl.type === 'text' && singleEl.text) ||
+            ((singleEl as any).label && String((singleEl as any).label).trim().length > 0))
+      );
+
+      const firstEl = selectedEls[0];
+      setSelectedLinear({
+        hasLinear: linearEls.length > 0,
+        curve: firstLinear?.curve ?? 0,
+        curved: Boolean(firstLinear?.curved || Math.abs(firstLinear?.curve ?? 0) > 1e-3),
+        canEditLabel,
+        hasLabel,
+        fillStyle: firstEl?.style?.fillStyle ?? 'solid',
+        strokeWidth: firstEl?.style?.strokeWidth ?? 2,
+        strokeStyle: firstEl?.style?.strokeStyle ?? 'solid',
+      });
+    };
 
     const app = new CanvasApp(containerRef.current, {
       theme: theme === 'dark' ? 'dark' : 'light',
       initialDocument: doc,
       onDocumentChange: (updatedDoc) => {
         const serialized = serializeCanvasDocument(updatedDoc);
+        lastEmittedContentRef.current = serialized;
+        setParseError(null);
         updateContent(serialized);
+        if (appRef.current) {
+          syncSelectionMeta(appRef.current);
+        }
       },
       onSelectionChange: (selectedIds) => {
         setSelectedCount(selectedIds.length);
+        if (appRef.current) {
+          syncSelectionMeta(appRef.current);
+        }
+      },
+      onToolChange: (tool) => {
+        setActiveTool(tool);
+        if (tool !== 'text') {
+          setTextArrowMode(false);
+        } else if (appRef.current) {
+          setTextArrowMode(appRef.current.isTextArrowMode());
+        }
       },
       onHistoryChange: (hState) => {
         setCanUndo(hState.canUndo);
         setCanRedo(hState.canRedo);
       },
       onWikilinkClick: (targetNote) => {
-        const path = targetNote.endsWith('.md') ? targetNote : `/${targetNote}.md`;
-        openFile(path);
+        openFile(targetNote);
       },
       onTextEditRequest: (req) => {
         setTextOverlay({
@@ -184,14 +267,38 @@ export const CanvasWorkspace: React.FC = () => {
     appRef.current = app;
     registerActiveCanvasApp(app);
 
+    let rafId: number | null = null;
+    if (doc.elements.length > 0) {
+      rafId = requestAnimationFrame(() => {
+        appRef.current?.zoomToFit(1);
+      });
+    }
+
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       registerActiveCanvasApp(null);
       app.destroy();
       appRef.current = null;
     };
-  }, [activeFilePath, registerActiveCanvasApp]);
+  }, [activeFilePath, parseCanvasContent, registerActiveCanvasApp]);
 
-  // Sync theme changes
+  useEffect(() => {
+    if (!appRef.current) return;
+    if (lastEmittedContentRef.current !== null && activeContent === lastEmittedContentRef.current) {
+      lastEmittedContentRef.current = null;
+      return;
+    }
+
+    const { doc, error } = parseCanvasContent(activeContent, activeFilePath);
+    if (error) {
+      setParseError(error);
+      return;
+    }
+
+    setParseError(null);
+    appRef.current.setDocument(doc);
+  }, [activeContent, activeFilePath, parseCanvasContent]);
+
   useEffect(() => {
     if (appRef.current) {
       appRef.current.setTheme(theme === 'dark' ? 'dark' : 'light');
@@ -277,7 +384,7 @@ export const CanvasWorkspace: React.FC = () => {
     theme: (theme === 'dark' ? 'dark' : 'light') as CanvasThemeMode,
     gridMode: includeGrid ? gridMode : ('clean' as CanvasGridMode),
     view: exportFraming,
-    background: theme === 'dark' ? '#1A1A18' : '#F7F5F0',
+    background: theme === 'dark' ? '#1c1c1a' : '#f7f5f0',
   });
 
   const handleExportSvg = () => {
@@ -298,7 +405,7 @@ export const CanvasWorkspace: React.FC = () => {
     const svgStr = appRef.current.exportSvg(getExportOptions());
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       await navigator.clipboard.writeText(svgStr);
-      setCopyFeedback('SVG copied to clipboard!');
+      setCopyFeedback('SVG copied to clipboard');
       setTimeout(() => setCopyFeedback(null), 2500);
     }
     setIsExportMenuOpen(false);
@@ -317,7 +424,7 @@ export const CanvasWorkspace: React.FC = () => {
 
   const handleExportJpg = async () => {
     if (!appRef.current) return;
-    const bg = theme === 'dark' ? '#1A1A18' : '#FFFFFF';
+    const bg = theme === 'dark' ? '#141415' : '#ffffff';
     const dataUrl = await appRef.current.exportJpg({ ...getExportOptions(), background: bg, scale: 2, quality: 0.95 });
     if (!dataUrl) return;
     const a = document.createElement('a');
@@ -340,7 +447,7 @@ export const CanvasWorkspace: React.FC = () => {
 
   const handleExportPdf = async () => {
     if (!appRef.current) return;
-    const bg = theme === 'dark' ? '#1A1A18' : '#FFFFFF';
+    const bg = theme === 'dark' ? '#141415' : '#ffffff';
     const dataUrl = await appRef.current.exportJpg({ ...getExportOptions(), background: bg, scale: 2, quality: 0.95 });
     if (!dataUrl) return;
     const pdfBytes = createPdfFromJpeg(dataUrl, getBaseExportFilename());
@@ -348,268 +455,221 @@ export const CanvasWorkspace: React.FC = () => {
     setIsExportMenuOpen(false);
   };
 
+  const toolButtonClass = (tool: CanvasToolType) =>
+    `w-8 h-8 rounded-lg flex items-center justify-center ws-transition ${
+      activeTool === tool
+        ? 'bg-[var(--ws-active-bg)] text-[var(--ws-active-text)]'
+        : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]'
+    }`;
+
   return (
-    <div className="flex-1 h-full w-full relative overflow-hidden select-none bg-lne-paper transition-colors duration-200">
+    <div className="flex-1 h-full w-full relative overflow-hidden select-none bg-[var(--ws-bg)] ws-transition">
       {/* 1. Canvas DOM Mount Target */}
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
-      {/* 2. Playful Precision Main Floating Toolbar */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 rounded-full bg-[#FFFFFF]/95 dark:bg-[#20201D]/95 backdrop-blur-md border border-[#171717]/10 dark:border-white/10 shadow-lg font-sans">
-        {/* Brand Pill */}
-        <div className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-[#171717] dark:text-[#F7F5F0]">
-          <Sparkles className="w-3.5 h-3.5 text-[#FF5B18]" />
+      {/* 2. Main Floating Toolbar */}
+      <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none max-w-[calc(100%-1.5rem)] overflow-x-auto">
+        <div className="hidden sm:flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium text-[var(--ws-text-primary)] shrink-0">
+          <PenTool className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
           <span>Canvas</span>
         </div>
 
-        <div className="h-4 w-px bg-[#171717]/10 dark:bg-white/10 mx-0.5" />
+        <div className="hidden sm:block h-4 w-px bg-[var(--ws-border)] mx-0.5 shrink-0" />
 
-        {/* Primary Vector Tools */}
-        <button
-          onClick={() => handleToolSelect('select')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'select'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Select & Move (V)"
-        >
-          <MousePointer className="w-4 h-4" />
+        <button onClick={() => handleToolSelect('select')} className={toolButtonClass('select')} title="Select and move (V)">
+          <MousePointer className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('pan')} className={toolButtonClass('pan')} title="Pan (H or Space+Drag)">
+          <Hand className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('rectangle')} className={toolButtonClass('rectangle')} title="Rectangle (R)">
+          <Square className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('ellipse')} className={toolButtonClass('ellipse')} title="Ellipse (O)">
+          <Circle className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('line')} className={toolButtonClass('line')} title="Line (L)">
+          <Minus className="w-4 h-4 rotate-45" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('arrow')} className={toolButtonClass('arrow')} title="Arrow (A)">
+          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('pen')} className={toolButtonClass('pen')} title="Pen (P)">
+          <Pencil className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('text')} className={toolButtonClass('text')} title="Text (T)">
+          <Type className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('eraser')} className={toolButtonClass('eraser')} title="Eraser (E)">
+          <Eraser className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button onClick={() => handleToolSelect('laser')} className={toolButtonClass('laser')} title="Laser pointer (K)">
+          <Zap className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
-        <button
-          onClick={() => handleToolSelect('pan')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'pan'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Hand / Pan (H or Space+Drag)"
-        >
-          <Hand className="w-4 h-4" />
-        </button>
+        <div className="h-4 w-px bg-[var(--ws-border)] mx-0.5" />
 
-        <button
-          onClick={() => handleToolSelect('rectangle')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'rectangle'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Rectangle (R)"
-        >
-          <Square className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('ellipse')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'ellipse'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Ellipse / Circle (O)"
-        >
-          <Circle className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('line')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'line'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Line (L)"
-        >
-          <Minus className="w-4 h-4 rotate-45" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('arrow')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'arrow'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Arrow Connector (A)"
-        >
-          <ArrowRight className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('pen')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'pen'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Smooth Pen (P)"
-        >
-          <Pencil className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('text')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'text'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Text (T)"
-        >
-          <Type className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('eraser')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'eraser'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Eraser (E)"
-        >
-          <Eraser className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => handleToolSelect('laser')}
-          className={`p-2 rounded-full transition-all ${
-            activeTool === 'laser'
-              ? 'bg-[#171717] text-white dark:bg-[#FFCA08] dark:text-[#171717] shadow-sm'
-              : 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-          }`}
-          title="Laser Pointer Trail (K)"
-        >
-          <Zap className="w-4 h-4 text-[#FF5B18]" />
-        </button>
-
-        <div className="h-4 w-px bg-[#171717]/10 dark:bg-white/10 mx-0.5" />
-
-        {/* Undo / Redo */}
         <button
           onClick={handleUndo}
           disabled={!canUndo}
-          className={`p-2 rounded-full transition-all ${
+          className={`w-8 h-8 rounded-lg flex items-center justify-center ws-transition ${
             canUndo
-              ? 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-              : 'opacity-30 cursor-not-allowed text-[#171717]/40 dark:text-white/40'
+              ? 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]'
+              : 'opacity-30 cursor-not-allowed text-[var(--ws-text-muted)]'
           }`}
           title="Undo (Ctrl+Z)"
         >
-          <Undo2 className="w-4 h-4" />
+          <Undo2 className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
         <button
           onClick={handleRedo}
           disabled={!canRedo}
-          className={`p-2 rounded-full transition-all ${
+          className={`w-8 h-8 rounded-lg flex items-center justify-center ws-transition ${
             canRedo
-              ? 'text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-              : 'opacity-30 cursor-not-allowed text-[#171717]/40 dark:text-white/40'
+              ? 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]'
+              : 'opacity-30 cursor-not-allowed text-[var(--ws-text-muted)]'
           }`}
-          title="Redo (Ctrl+Y or Ctrl+Shift+Z)"
+          title="Redo (Ctrl+Shift+Z)"
         >
-          <Redo2 className="w-4 h-4" />
+          <Redo2 className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
-        {/* Selected actions */}
         {selectedCount > 0 && (
           <>
-            <div className="h-4 w-px bg-[#171717]/10 dark:bg-white/10 mx-0.5" />
+            <div className="h-4 w-px bg-[var(--ws-border)] mx-0.5" />
 
             <button
               onClick={handleDuplicateSelected}
-              className="p-2 rounded-full text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] ws-transition"
               title="Duplicate (Ctrl+D)"
             >
-              <Copy className="w-4 h-4" />
+              <Copy className="w-4 h-4" strokeWidth={1.5} />
             </button>
 
             <button
               onClick={handleToggleLockSelected}
-              className="p-2 rounded-full text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-              title="Lock / Unlock (Ctrl+Shift+L)"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] ws-transition"
+              title="Lock or unlock"
             >
-              <Lock className="w-4 h-4" />
+              <Lock className="w-4 h-4" strokeWidth={1.5} />
             </button>
 
             <button
               onClick={handleBringForward}
-              className="p-2 rounded-full text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-              title="Bring Forward"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] ws-transition"
+              title="Bring forward"
             >
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
             </button>
 
             <button
               onClick={handleSendBackward}
-              className="p-2 rounded-full text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-              title="Send Backward"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] ws-transition"
+              title="Send backward"
             >
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
             </button>
 
             {selectedCount > 1 && (
               <button
                 onClick={handleGroup}
-                className="p-2 rounded-full text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-                title="Group Selected"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)] ws-transition"
+                title="Group selected"
               >
-                <Layers className="w-4 h-4" />
+                <Layers className="w-4 h-4" strokeWidth={1.5} />
               </button>
             )}
 
-            <button
-              onClick={handleDeleteSelected}
-              className="p-2 rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Delete Selected Elements (Delete)"
+        <button
+          onClick={handleDeleteSelected}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ws-negative)] hover:bg-rose-500/10 ws-transition"
+              title="Delete selected"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </>
         )}
       </div>
 
-      {/* 3. Selected Element Styling Palette (Contextual Dock on Left) */}
+      {/* 2b. Contextual Text Options Bar (Free Text vs Write on Arrow) */}
+      {activeTool === 'text' && (
+        <div className="absolute top-14 sm:top-[62px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-[0_4px_14px_rgba(0,0,0,0.06)] dark:shadow-none text-xs max-w-[calc(100%-1.5rem)]">
+          <button
+            onClick={() => {
+              setTextArrowMode(false);
+              appRef.current?.setTextArrowMode(false);
+            }}
+            className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 ws-transition ${
+              !textArrowMode
+                ? 'bg-[var(--ws-active-bg)] text-[var(--ws-active-text)]'
+                : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]'
+            }`}
+            title="Click canvas to add standalone text, or click any arrow/shape"
+          >
+            <Type className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Free text</span>
+          </button>
+
+          <button
+            onClick={() => {
+              const opened = appRef.current?.startWriteOnArrow();
+              if (!opened) {
+                setTextArrowMode(true);
+              }
+            }}
+            className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 ws-transition ${
+              textArrowMode
+                ? 'bg-[var(--ws-active-bg)] text-[var(--ws-active-text)]'
+                : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-raised)]'
+            }`}
+            title="Click any arrow or line to write curved label text along its path"
+          >
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Write on arrow</span>
+          </button>
+
+          <span className="hidden md:inline px-2 text-[11px] text-[var(--ws-text-muted)]">
+            {textArrowMode ? 'Click any arrow' : 'Click canvas or any arrow'}
+          </span>
+        </div>
+      )}
+
+      {/* 3. Selected Element Styling Dock */}
       {selectedCount > 0 && (
-        <div className="absolute top-20 left-4 z-20 flex flex-col gap-3 p-3 rounded-2xl bg-[#FFFFFF]/95 dark:bg-[#20201D]/95 backdrop-blur-md border border-[#171717]/10 dark:border-white/10 shadow-lg text-xs font-sans animate-in fade-in duration-150">
-          <div className="flex items-center gap-1.5 font-bold text-[#171717] dark:text-[#F7F5F0]">
-            <Palette className="w-3.5 h-3.5 text-[#FF5B18]" />
-            <span>Precision Style</span>
+        <div className="absolute top-16 sm:top-20 left-3 sm:left-4 z-20 flex flex-col gap-3 p-3 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none text-xs max-h-[calc(100%-8.5rem)] overflow-y-auto">
+          <div className="flex items-center gap-2 font-medium text-[var(--ws-text-primary)]">
+            <Palette className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+            <span>Style</span>
           </div>
 
-          {/* Stroke Color */}
           <div>
-            <div className="text-[10px] uppercase font-semibold text-[#171717]/50 dark:text-white/50 mb-1.5">
-              Stroke
-            </div>
+            <div className="text-xs text-[var(--ws-text-muted)] mb-1.5">Stroke</div>
             <div className="flex items-center gap-1.5">
               {STROKE_COLORS.map((c) => (
                 <button
                   key={c.value}
                   onClick={() => handleStrokeColor(c.value)}
                   style={{ backgroundColor: c.value }}
-                  className="w-5 h-5 rounded-full border border-black/20 hover:scale-110 transition-transform shadow-xs"
+                  className="w-5 h-5 rounded-md border border-[var(--ws-border-strong)] ws-transition active:scale-95"
                   title={c.label}
                 />
               ))}
             </div>
           </div>
 
-          {/* Fill Color */}
           <div>
-            <div className="text-[10px] uppercase font-semibold text-[#171717]/50 dark:text-white/50 mb-1.5">
-              Fill
-            </div>
+            <div className="text-xs text-[var(--ws-text-muted)] mb-1.5">Fill</div>
             <div className="flex items-center gap-1.5">
               {FILL_COLORS.map((c) => (
                 <button
                   key={c.value}
                   onClick={() => handleFillColor(c.value)}
                   style={{ backgroundColor: c.value === 'none' ? 'transparent' : c.value }}
-                  className={`w-5 h-5 rounded-full border border-black/20 hover:scale-110 transition-transform shadow-xs ${
-                    c.value === 'none' ? 'relative after:content-["/"] after:text-[10px] after:text-rose-500 after:absolute after:inset-0 after:flex after:items-center after:justify-center' : ''
+                  className={`w-5 h-5 rounded-md border border-[var(--ws-border-strong)] ws-transition active:scale-95 ${
+                    c.value === 'none'
+                      ? 'relative after:content-["/"] after:text-[10px] after:text-[var(--ws-negative)] after:absolute after:inset-0 after:flex after:items-center after:justify-center'
+                      : ''
                   }`}
                   title={c.label}
                 />
@@ -617,17 +677,18 @@ export const CanvasWorkspace: React.FC = () => {
             </div>
           </div>
 
-          {/* Precision Fill Style (Architectural Hatch, Stipple, Solid) */}
           <div>
-            <div className="text-[10px] uppercase font-semibold text-[#171717]/50 dark:text-white/50 mb-1.5">
-              Texture
-            </div>
+            <div className="text-xs text-[var(--ws-text-muted)] mb-1.5">Texture</div>
             <div className="flex items-center gap-1">
               {(['solid', 'hatch', 'stipple'] as const).map((fs) => (
                 <button
                   key={fs}
                   onClick={() => handleFillStyle(fs)}
-                  className="px-2.5 py-1 rounded-lg border border-[#171717]/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 capitalize text-[11px] font-medium"
+                  className={`px-2 py-1 rounded-md border capitalize text-xs ws-transition ${
+                    selectedLinear.fillStyle === fs
+                      ? 'bg-[var(--ws-raised)] border-[var(--ws-border-strong)] font-medium text-[var(--ws-text-primary)]'
+                      : 'border-[var(--ws-border)] hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)]'
+                  }`}
                 >
                   {fs}
                 </button>
@@ -635,17 +696,18 @@ export const CanvasWorkspace: React.FC = () => {
             </div>
           </div>
 
-          {/* Stroke Width */}
           <div>
-            <div className="text-[10px] uppercase font-semibold text-[#171717]/50 dark:text-white/50 mb-1.5">
-              Width
-            </div>
+            <div className="text-xs text-[var(--ws-text-muted)] mb-1.5">Width</div>
             <div className="flex items-center gap-1">
               {[1, 2, 4].map((w) => (
                 <button
                   key={w}
                   onClick={() => handleStrokeWidth(w)}
-                  className="px-2.5 py-1 rounded-lg border border-[#171717]/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 font-mono text-[11px]"
+                  className={`px-2 py-1 rounded-md border font-mono text-xs tabular-nums ws-transition ${
+                    selectedLinear.strokeWidth === w
+                      ? 'bg-[var(--ws-raised)] border-[var(--ws-border-strong)] font-medium text-[var(--ws-text-primary)]'
+                      : 'border-[var(--ws-border)] hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)]'
+                  }`}
                 >
                   {w}px
                 </button>
@@ -653,126 +715,186 @@ export const CanvasWorkspace: React.FC = () => {
             </div>
           </div>
 
-          {/* Stroke Style */}
           <div>
-            <div className="text-[10px] uppercase font-semibold text-[#171717]/50 dark:text-white/50 mb-1.5">
-              Stroke Pattern
-            </div>
+            <div className="text-xs text-[var(--ws-text-muted)] mb-1.5">Stroke pattern</div>
             <div className="flex items-center gap-1">
               {(['solid', 'dashed', 'dotted'] as const).map((st) => (
                 <button
                   key={st}
                   onClick={() => handleStrokeStyle(st)}
-                  className="px-2 py-1 rounded-lg border border-[#171717]/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 capitalize text-[11px]"
+                  className={`px-2 py-1 rounded-md border capitalize text-xs ws-transition ${
+                    selectedLinear.strokeStyle === st
+                      ? 'bg-[var(--ws-raised)] border-[var(--ws-border-strong)] font-medium text-[var(--ws-text-primary)]'
+                      : 'border-[var(--ws-border)] hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)]'
+                  }`}
                 >
                   {st}
                 </button>
               ))}
             </div>
           </div>
+
+          {selectedLinear.hasLinear && (
+            <div className="pt-2 border-t border-[var(--ws-border)] flex flex-col gap-2">
+              <div className="text-xs text-[var(--ws-text-muted)]">Arrow path</div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => appRef.current?.setSelectedArrowCurved(false)}
+                  className={`flex-1 px-2 py-1 rounded-md border text-xs ws-transition ${
+                    !selectedLinear.curved
+                      ? 'bg-[var(--ws-raised)] border-[var(--ws-border-strong)] font-medium text-[var(--ws-text-primary)]'
+                      : 'border-[var(--ws-border)] hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)]'
+                  }`}
+                >
+                  Straight
+                </button>
+                <button
+                  onClick={() => appRef.current?.setSelectedArrowCurved(true)}
+                  className={`flex-1 px-2 py-1 rounded-md border text-xs ws-transition ${
+                    selectedLinear.curved
+                      ? 'bg-[var(--ws-raised)] border-[var(--ws-border-strong)] font-medium text-[var(--ws-text-primary)]'
+                      : 'border-[var(--ws-border)] hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)]'
+                  }`}
+                >
+                  Curved
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={-120}
+                  max={120}
+                  step={2}
+                  value={selectedLinear.curve}
+                  onChange={(e) => appRef.current?.setSelectedArrowCurve(Number(e.target.value))}
+                  aria-label="Arrow curve bend"
+                  className="w-28 accent-[var(--ws-accent)] cursor-pointer"
+                />
+                <span className="font-mono text-[11px] text-[var(--ws-text-muted)] tabular-nums w-9 text-right">
+                  {selectedLinear.curve}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {selectedLinear.canEditLabel && (
+            <div className="pt-2 border-t border-[var(--ws-border)]">
+              <button
+                onClick={() => appRef.current?.editSelectedLabel()}
+                className="w-full px-2.5 py-1.5 rounded-md border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-raised)] text-xs font-medium text-[var(--ws-text-primary)] flex items-center justify-center gap-1.5 ws-transition"
+                title="Double-click any arrow or shape to write on it"
+              >
+                <Type className="w-3.5 h-3.5 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+                <span>
+                  {selectedLinear.hasLabel
+                    ? 'Edit label'
+                    : selectedLinear.hasLinear
+                    ? 'Write on arrow'
+                    : 'Add label'}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       {/* 4. Bottom-Left Navigation, Grid & Zoom Controls */}
-      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1 p-1 rounded-full bg-[#FFFFFF]/90 dark:bg-[#20201D]/90 backdrop-blur-md border border-[#171717]/10 dark:border-white/10 shadow-sm text-xs font-mono">
+      <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-20 flex items-center gap-1 p-1 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] text-xs font-mono">
         <button
           onClick={handleToggleGrid}
-          className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white transition-colors capitalize flex items-center gap-1 px-2"
-          title={`Canvas Surface: ${gridMode} (Click to switch)`}
+          className="h-7 px-2 rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition capitalize flex items-center gap-1.5"
+          title={`Canvas grid: ${gridMode}`}
         >
-          <Grid className="w-3.5 h-3.5" />
-          <span className="text-[10px]">{gridMode}</span>
+          <Grid className="w-4 h-4" strokeWidth={1.5} />
+          <span className="hidden sm:inline text-xs font-sans">{gridMode}</span>
         </button>
 
-        <div className="h-3 w-px bg-[#171717]/10 dark:bg-white/10 mx-0.5" />
+        <div className="h-4 w-px bg-[var(--ws-border)] mx-0.5" />
 
         <button
           onClick={() => appRef.current?.zoomOut()}
-          className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white transition-colors"
-          title="Zoom Out (Ctrl+-)"
+          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+          title="Zoom out"
         >
-          <ZoomOut className="w-3.5 h-3.5" />
+          <ZoomOut className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
-        <span className="px-1.5 min-w-[42px] text-center font-bold text-[#171717] dark:text-[#F7F5F0]">
+        <span className="px-1.5 min-w-[44px] text-center font-medium text-[var(--ws-text-primary)] tabular-nums">
           {zoomLevel}%
         </span>
 
         <button
           onClick={() => appRef.current?.zoomIn()}
-          className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white transition-colors"
-          title="Zoom In (Ctrl++)"
+          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+          title="Zoom in"
         >
-          <ZoomIn className="w-3.5 h-3.5" />
+          <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
         <button
           onClick={() => appRef.current?.resetZoom()}
-          className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white transition-colors"
-          title="Reset Zoom to 100% (Ctrl+0)"
+          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+          title="Reset zoom to 100%"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
         <button
           onClick={handleZoomToFit}
-          className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-[#171717]/70 dark:text-white/70 hover:text-[#171717] dark:hover:text-white transition-colors"
-          title="Zoom to Fit All Elements (Shift+1)"
+          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--ws-raised)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+          title="Fit all elements"
         >
-          <Maximize2 className="w-3.5 h-3.5" />
+          <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
-      {/* 5. Bottom-Right Export & Share Actions */}
-      <div className="absolute bottom-4 right-4 z-20 relative">
+      {/* 5. Bottom-Right Export Menu */}
+      <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20">
         {copyFeedback && (
-          <div className="absolute -top-9 right-0 px-3 py-1 bg-[#171717] text-white text-[11px] font-sans font-bold rounded-lg shadow-lg whitespace-nowrap animate-in fade-in">
+          <div className="absolute -top-9 right-0 px-3 py-1 bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)] text-xs font-medium rounded-lg whitespace-nowrap">
             {copyFeedback}
           </div>
         )}
 
         <button
           onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF]/90 dark:bg-[#20201D]/90 backdrop-blur-md border border-[#171717]/10 dark:border-white/10 shadow-sm text-xs font-medium hover:border-[#171717] dark:hover:border-white transition-all text-[#171717] dark:text-[#F7F5F0]"
-          title="Export or Copy Canvas"
+          className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-[var(--ws-surface)] border border-[var(--ws-border)] hover:border-[var(--ws-border-strong)] text-xs font-medium text-[var(--ws-text-primary)] ws-transition"
+          title="Export canvas"
         >
-          <Download className="w-3.5 h-3.5 text-[#FF5B18]" />
+          <Download className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
           <span>Export</span>
         </button>
 
         {isExportMenuOpen && (
           <div
             ref={exportMenuRef}
-            className="absolute bottom-11 right-0 mb-1 w-56 rounded-2xl bg-white dark:bg-[#20201D] border border-[#171717]/10 dark:border-white/10 shadow-2xl p-1.5 flex flex-col gap-1 text-xs z-50 animate-in fade-in zoom-in-95 duration-100"
+            className="absolute bottom-10 right-0 w-56 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border-strong)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] p-1.5 flex flex-col gap-0.5 text-xs z-50"
           >
-            <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#171717]/50 dark:text-white/40">
-              Export Canvas (WYSIWYG)
+            <div className="px-2.5 py-1.5 text-xs text-[var(--ws-text-muted)] font-medium">
+              Export canvas
             </div>
 
-            {/* WYSIWYG Options Controls */}
-            <div className="px-2.5 py-1.5 flex flex-col gap-1.5 bg-black/5 dark:bg-white/5 rounded-xl text-[11px] mb-0.5">
+            <div className="px-2.5 py-2 flex flex-col gap-2 bg-[var(--ws-bg)] rounded-lg border border-[var(--ws-border)] mb-1">
               <div className="flex items-center justify-between">
-                <span className="text-[#171717]/70 dark:text-white/60 font-medium">Framing</span>
-                <div className="flex items-center bg-[#FFFFFF] dark:bg-[#1A1A18] p-0.5 rounded-lg border border-[#171717]/10 dark:border-white/10">
+                <span className="text-[var(--ws-text-secondary)]">Framing</span>
+                <div className="flex items-center bg-[var(--ws-surface)] p-0.5 rounded-md border border-[var(--ws-border)]">
                   <button
                     onClick={() => setExportFraming('viewport')}
-                    className={`px-1.5 py-0.5 rounded text-[10px] transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[11px] ws-transition ${
                       exportFraming === 'viewport'
-                        ? 'bg-[#FFCA08] text-[#171717] font-bold shadow-xs'
-                        : 'text-[#171717]/60 dark:text-white/50 hover:text-[#171717] dark:hover:text-white'
+                        ? 'bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)] font-medium'
+                        : 'text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)]'
                     }`}
-                    title="Export the exact view currently visible on screen"
                   >
                     View
                   </button>
                   <button
                     onClick={() => setExportFraming('content')}
-                    className={`px-1.5 py-0.5 rounded text-[10px] transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[11px] ws-transition ${
                       exportFraming === 'content'
-                        ? 'bg-[#FFCA08] text-[#171717] font-bold shadow-xs'
-                        : 'text-[#171717]/60 dark:text-white/50 hover:text-[#171717] dark:hover:text-white'
+                        ? 'bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)] font-medium'
+                        : 'text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)]'
                     }`}
-                    title="Fit all drawn shapes and elements"
                   >
                     All
                   </button>
@@ -780,15 +902,14 @@ export const CanvasWorkspace: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-[#171717]/70 dark:text-white/60 font-medium">Surface Grid</span>
+                <span className="text-[var(--ws-text-secondary)]">Surface grid</span>
                 <button
                   onClick={() => setIncludeGrid(!includeGrid)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium ws-transition ${
                     includeGrid
-                      ? 'bg-[#B6DD91]/30 text-[#2E5516] dark:text-[#B6DD91]'
-                      : 'bg-[#171717]/10 dark:bg-white/10 text-[#171717]/50 dark:text-white/40'
+                      ? 'bg-[var(--ws-text-primary)] text-[var(--ws-bg-deep)]'
+                      : 'bg-[var(--ws-raised)] text-[var(--ws-text-muted)]'
                   }`}
-                  title="Toggle inclusion of dots or blueprint grid"
                 >
                   {includeGrid ? 'Included' : 'None'}
                 </button>
@@ -797,63 +918,88 @@ export const CanvasWorkspace: React.FC = () => {
 
             <button
               onClick={handleCopySvg}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <ClipboardCopy className="w-3.5 h-3.5 text-[#FF5B18]" />
+              <ClipboardCopy className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Copy as SVG</span>
             </button>
 
-            <div className="h-px bg-[#171717]/10 dark:bg-white/10 my-0.5" />
+            <div className="h-px bg-[var(--ws-border)] my-1" />
 
             <button
               onClick={handleExportSvg}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <Download className="w-3.5 h-3.5 text-[#FF5B18]" />
+              <Download className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Save as SVG</span>
-              <span className="text-[10px] text-[#FF5B18] ml-auto font-mono">Vector</span>
+              <span className="text-[11px] text-[var(--ws-text-muted)] ml-auto font-mono">SVG</span>
             </button>
 
             <button
               onClick={handleExportPng}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <Download className="w-3.5 h-3.5 text-[#FFCA08]" />
+              <Download className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Save as PNG</span>
-              <span className="text-[10px] text-[#FFCA08] ml-auto font-mono">2x HiDPI</span>
+              <span className="text-[11px] text-[var(--ws-text-muted)] ml-auto font-mono">2x</span>
             </button>
 
             <button
               onClick={handleExportJpg}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <Download className="w-3.5 h-3.5 text-[#2E7D32]" />
+              <Download className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Save as JPG</span>
-              <span className="text-[10px] text-[#2E7D32] ml-auto font-mono">Compact</span>
+              <span className="text-[11px] text-[var(--ws-text-muted)] ml-auto font-mono">JPG</span>
             </button>
 
             <button
               onClick={handleExportWebp}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <Download className="w-3.5 h-3.5 text-[#1976D2]" />
+              <Download className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Save as WebP</span>
-              <span className="text-[10px] text-[#1976D2] ml-auto font-mono">Modern</span>
+              <span className="text-[11px] text-[var(--ws-text-muted)] ml-auto font-mono">WebP</span>
             </button>
 
             <button
               onClick={handleExportPdf}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors font-medium text-[#171717] dark:text-white"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--ws-raised)] text-[var(--ws-text-primary)] ws-transition"
             >
-              <FileText className="w-3.5 h-3.5 text-[#E53935]" />
+              <FileText className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
               <span>Save as PDF</span>
-              <span className="text-[10px] text-[#E53935] ml-auto font-mono">Document</span>
+              <span className="text-[11px] text-[var(--ws-text-muted)] ml-auto font-mono">PDF</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* 6. Text & Container Label HTML Overlay Bridge */}
+      {/* Parse Error Banner (Non-destructive for .lnecanvas JSON) */}
+      {parseError && (
+        <div
+          role="alert"
+          className="absolute top-16 left-1/2 -translate-x-1/2 z-30 max-w-lg w-[calc(100%-2rem)] rounded-xl border border-[var(--ws-danger)] bg-[var(--ws-surface)] p-3.5 shadow-lg flex items-start gap-3"
+        >
+          <AlertTriangle className="w-4 h-4 text-[var(--ws-danger)] shrink-0 mt-0.5" strokeWidth={1.75} />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[var(--ws-text-primary)]">
+              Invalid .lnecanvas JSON
+            </p>
+            <p className="text-[11px] text-[var(--ws-text-secondary)] font-mono mt-0.5 break-words">
+              {parseError}
+            </p>
+          </div>
+          <button
+            onClick={() => setViewMode('edit')}
+            className="h-7 px-2.5 rounded-lg bg-[var(--ws-raised)] hover:bg-[var(--ws-border)] border border-[var(--ws-border)] text-xs font-medium text-[var(--ws-text-primary)] flex items-center gap-1.5 shrink-0 ws-transition"
+          >
+            <Code2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Source</span>
+          </button>
+        </div>
+      )}
+
+      {/* 6. Text Overlay */}
       {textOverlay && (
         <div
           className="absolute z-30"
@@ -861,12 +1007,15 @@ export const CanvasWorkspace: React.FC = () => {
             left: `${textOverlay.screenX}px`,
             top: `${textOverlay.screenY}px`,
           }}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <textarea
+            key={textOverlay.element.id}
             defaultValue={textOverlay.text}
+            placeholder="Type here..."
             autoFocus
             rows={2}
-            className="p-2 bg-[#FFFFFF] dark:bg-[#20201D] text-[#171717] dark:text-[#F7F5F0] border-2 border-[#FF5B18] rounded-xl shadow-xl font-sans text-base outline-none resize-none min-w-[200px]"
+            className="p-2 bg-[var(--ws-surface)] text-[var(--ws-text-primary)] border border-[var(--ws-accent)] rounded-lg font-sans text-sm outline-none resize-none min-w-[200px]"
             onBlur={(e) => {
               textOverlay.finish(e.target.value);
               setTextOverlay(null);

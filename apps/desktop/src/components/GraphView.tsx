@@ -23,7 +23,9 @@ interface SimEdge {
 
 export const GraphView: React.FC = () => {
   const { graphData, openFile, setViewMode } = useWorkspace();
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sizeRef = useRef<{ width: number; height: number }>({ width: 800, height: 600 });
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -31,15 +33,34 @@ export const GraphView: React.FC = () => {
   const [draggedNode, setDraggedNode] = useState<SimNode | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const didDragRef = useRef(false);
 
-  // Physics simulation state
   const nodesRef = useRef<SimNode[]>([]);
   const edgesRef = useRef<SimEdge[]>([]);
 
-  // Initialize or update simulation nodes
+  // Dynamically match canvas size to container across all viewports
   useEffect(() => {
-    const width = 800;
-    const height = 600;
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    const updateSize = () => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sizeRef.current = { width: rect.width, height: rect.height };
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const { width, height } = sizeRef.current;
     const existingMap = new Map(nodesRef.current.map((n) => [n.id, n]));
 
     nodesRef.current = graphData.nodes.map((n, i) => {
@@ -55,7 +76,7 @@ export const GraphView: React.FC = () => {
       }
 
       const angle = (i / Math.max(graphData.nodes.length, 1)) * 2 * Math.PI;
-      const radius = 150 + Math.random() * 100;
+      const radius = Math.min(width, height) * 0.22 + Math.random() * 60;
       return {
         id: n.id,
         label: n.label,
@@ -76,7 +97,6 @@ export const GraphView: React.FC = () => {
     }));
   }, [graphData]);
 
-  // Main Physics Simulation Loop
   useEffect(() => {
     let animId: number;
     const canvas = canvasRef.current;
@@ -84,17 +104,15 @@ export const GraphView: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-
     const step = () => {
+      const { width, height } = sizeRef.current;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const centerX = width / 2;
+      const centerY = height / 2;
       const nodes = nodesRef.current;
       const edges = edgesRef.current;
       const nodeMap = new Map(nodes.map((n) => [n.id, n]));
 
-      // 1. Repulsion between all node pairs
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const n1 = nodes[i];
@@ -108,7 +126,6 @@ export const GraphView: React.FC = () => {
             dy = Math.random() - 0.5;
           }
 
-          // Coulomb repulsion
           const force = 1800 / (dist * dist);
           const fx = (dx / dist) * force;
           const fy = (dy / dist) * force;
@@ -124,8 +141,7 @@ export const GraphView: React.FC = () => {
         }
       }
 
-      // 2. Spring force along edges
-      const targetDist = 110;
+      const targetDist = Math.min(110, Math.max(70, Math.min(width, height) * 0.18));
       const springK = 0.04;
       for (const e of edges) {
         const source = nodeMap.get(e.source);
@@ -150,7 +166,6 @@ export const GraphView: React.FC = () => {
         }
       }
 
-      // 3. Center Gravity & Velocity Integration
       for (const n of nodes) {
         if (!n.isDragging) {
           const cdx = centerX - n.x;
@@ -158,7 +173,6 @@ export const GraphView: React.FC = () => {
           n.vx += cdx * 0.003;
           n.vy += cdy * 0.003;
 
-          // Friction damping
           n.vx *= 0.88;
           n.vy *= 0.88;
 
@@ -167,17 +181,16 @@ export const GraphView: React.FC = () => {
         }
       }
 
-      // 4. Render to Canvas
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
       ctx.save();
       ctx.translate(pan.x, pan.y);
       ctx.scale(zoom, zoom);
 
       const isDark = document.documentElement.classList.contains('dark');
-      const edgeStroke = isDark ? 'rgba(247, 245, 240, 0.25)' : 'rgba(23, 23, 23, 0.15)';
-      const labelColor = isDark ? 'rgba(247, 245, 240, ' : 'rgba(23, 23, 23, ';
+      const edgeStroke = isDark ? 'rgba(237, 237, 237, 0.16)' : 'rgba(23, 23, 23, 0.14)';
+      const labelColor = isDark ? 'rgba(237, 237, 237, ' : 'rgba(23, 23, 23, ';
 
-      // Draw Edges
       for (const e of edges) {
         const source = nodeMap.get(e.source);
         const target = nodeMap.get(e.target);
@@ -186,12 +199,11 @@ export const GraphView: React.FC = () => {
           ctx.moveTo(source.x, source.y);
           ctx.lineTo(target.x, target.y);
           ctx.strokeStyle = edgeStroke;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
         }
       }
 
-      // Draw Nodes
       for (const n of nodes) {
         const isMatched = !filterTerm || n.label.toLowerCase().includes(filterTerm.toLowerCase());
         const alpha = isMatched ? 1 : 0.2;
@@ -200,27 +212,23 @@ export const GraphView: React.FC = () => {
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
 
         if (n.type === 'orphan') {
-          // Playful Yellow for orphan / unlinked notes
-          ctx.fillStyle = `rgba(255, 202, 8, ${alpha * 0.95})`;
-          ctx.strokeStyle = `rgba(23, 23, 23, ${alpha * 0.4})`;
+          ctx.fillStyle = isDark ? `rgba(255, 202, 8, ${alpha * 0.95})` : `rgba(217, 119, 6, ${alpha * 0.92})`;
+          ctx.strokeStyle = isDark ? `rgba(247, 245, 240, ${alpha * 0.25})` : `rgba(23, 23, 23, ${alpha * 0.25})`;
         } else if (n.type === 'tag') {
-          // Playful Green for tags
-          ctx.fillStyle = `rgba(182, 221, 145, ${alpha * 0.95})`;
-          ctx.strokeStyle = `rgba(46, 85, 22, ${alpha * 0.4})`;
+          ctx.fillStyle = isDark ? `rgba(182, 221, 145, ${alpha * 0.95})` : `rgba(101, 163, 13, ${alpha * 0.9})`;
+          ctx.strokeStyle = isDark ? `rgba(182, 221, 145, ${alpha * 0.35})` : `rgba(23, 23, 23, ${alpha * 0.25})`;
         } else {
-          // Playful Coral/Orange for connected notes
-          ctx.fillStyle = `rgba(244, 123, 88, ${alpha * 0.95})`;
-          ctx.strokeStyle = `rgba(224, 75, 14, ${alpha * 0.4})`;
+          ctx.fillStyle = isDark ? `rgba(244, 123, 88, ${alpha * 0.95})` : `rgba(255, 91, 24, ${alpha * 0.92})`;
+          ctx.strokeStyle = isDark ? `rgba(244, 123, 88, ${alpha * 0.35})` : `rgba(23, 23, 23, ${alpha * 0.25})`;
         }
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.fill();
         ctx.stroke();
 
-        // Node Label
-        ctx.font = '600 12px "Manrope", system-ui, sans-serif';
+        ctx.font = '500 12px "Manrope", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = `${labelColor}${alpha})`;
-        ctx.fillText(n.label, n.x, n.y + n.radius + 15);
+        ctx.fillText(n.label, n.x, n.y + n.radius + 16);
       }
 
       ctx.restore();
@@ -231,7 +239,6 @@ export const GraphView: React.FC = () => {
     return () => cancelAnimationFrame(animId);
   }, [pan, zoom, filterTerm]);
 
-  // Mouse drag & interaction
   const getCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = canvasRef.current!.getBoundingClientRect();
     const clientX = e.clientX - rect.left;
@@ -246,31 +253,32 @@ export const GraphView: React.FC = () => {
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const { x, y, rawX, rawY } = getCanvasCoords(e);
+    didDragRef.current = false;
 
-    // Check if clicked a node
     for (const n of nodesRef.current) {
       const dx = x - n.x;
       const dy = y - n.y;
-      if (Math.sqrt(dx * dx + dy * dy) <= n.radius + 4) {
+      if (Math.sqrt(dx * dx + dy * dy) <= n.radius + 6) {
         n.isDragging = true;
         setDraggedNode(n);
         return;
       }
     }
 
-    // Otherwise initiate canvas panning
     setIsPanning(true);
     setPanStart({ x: rawX - pan.x, y: rawY - pan.y });
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (draggedNode) {
+      didDragRef.current = true;
       const { x, y } = getCanvasCoords(e);
       draggedNode.x = x;
       draggedNode.y = y;
       draggedNode.vx = 0;
       draggedNode.vy = 0;
     } else if (isPanning) {
+      didDragRef.current = true;
       setPan({
         x: e.clientX - panStart.x,
         y: e.clientY - panStart.y,
@@ -287,13 +295,18 @@ export const GraphView: React.FC = () => {
   };
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (didDragRef.current) return;
     const { x, y } = getCanvasCoords(e);
     for (const n of nodesRef.current) {
       const dx = x - n.x;
       const dy = y - n.y;
-      if (Math.sqrt(dx * dx + dy * dy) <= n.radius + 4) {
+      if (Math.sqrt(dx * dx + dy * dy) <= n.radius + 6) {
+        if (n.type === 'tag') {
+          // Tags open search filtered to that tag instead of failing to open as a file
+          return;
+        }
         openFile(n.path);
-        const saved = (typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null);
+        const saved = typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null;
         setViewMode(saved === 'edit' || saved === 'split' || saved === 'preview' ? saved : 'preview');
         break;
       }
@@ -312,96 +325,92 @@ export const GraphView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full bg-lne-paper flex flex-col overflow-hidden select-none relative transition-colors duration-200">
-      {/* Top Floating Glass Toolbar */}
-      <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-2 bg-lne-surface/90 backdrop-blur-md p-1.5 rounded-2xl border border-lne-border shadow-tactile pointer-events-auto">
-          <div className="flex items-center gap-2 px-2.5 py-1 text-xs font-medium text-lne-accent font-mono">
-            <Network className="w-4 h-4 text-brand-coral" />
-            <span className="hidden sm:inline">Knowledge Topology</span>
+    <div className="flex-1 h-full bg-[var(--ws-bg)] flex flex-col overflow-hidden select-none relative ws-transition">
+      {/* Top Toolbar */}
+      <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="flex items-center gap-2 bg-[var(--ws-surface)] p-1.5 rounded-xl border border-[var(--ws-border)] pointer-events-auto">
+          <div className="hidden sm:flex items-center gap-2 px-2 py-1 text-xs font-medium text-[var(--ws-text-primary)]">
+            <Network className="w-4 h-4 text-[var(--ws-text-secondary)]" strokeWidth={1.5} />
+            <span>Knowledge graph</span>
           </div>
 
-          <div className="h-4 w-px bg-lne-border" />
+          <div className="hidden sm:block h-4 w-px bg-[var(--ws-border)]" />
 
-          {/* Quick in-graph search */}
           <div className="relative">
             <input
               type="text"
-              placeholder="Filter nodes..."
+              placeholder="Filter nodes"
               value={filterTerm}
               onChange={(e) => setFilterTerm(e.target.value)}
-              className="w-36 sm:w-48 bg-lne-paper border border-lne-border focus:border-lne-accent rounded-xl px-2.5 py-1 text-xs text-lne-text outline-none pl-7 font-mono shadow-inner"
+              className="w-36 sm:w-48 h-7 bg-[var(--ws-bg)] border border-[var(--ws-border)] focus:border-[var(--ws-accent)] rounded-lg pr-2.5 text-xs text-[var(--ws-text-primary)] outline-none pl-7 font-mono"
             />
-            <Search className="w-3.5 h-3.5 text-lne-text-muted absolute left-2 top-1.5" />
+            <Search className="w-3.5 h-3.5 text-[var(--ws-text-muted)] absolute left-2 top-1.5" strokeWidth={1.5} />
           </div>
         </div>
 
-        {/* Zoom & Canvas controls */}
-        <div className="flex items-center gap-1.5 bg-lne-surface/90 backdrop-blur-md p-1.5 rounded-2xl border border-lne-border shadow-tactile pointer-events-auto font-mono text-xs">
-          <div className="hidden md:flex items-center gap-3 text-[11px] text-lne-text-muted px-2">
+        <div className="flex items-center gap-1 bg-[var(--ws-surface)] p-1.5 rounded-xl border border-[var(--ws-border)] pointer-events-auto text-xs">
+          <div className="hidden md:flex items-center gap-3 text-xs text-[var(--ws-text-muted)] px-2">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#F47B58]" /> Connected
+              <span className="w-2 h-2 rounded-full bg-[#FF5B18] dark:bg-[#F47B58]" /> Connected
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FFCA08]" /> Orphan
+              <span className="w-2 h-2 rounded-full bg-[#D97706] dark:bg-[#FFCA08]" /> Orphan
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#B6DD91]" /> Tag
+              <span className="w-2 h-2 rounded-full bg-[#65A30D] dark:bg-[#B6DD91]" /> Tag
             </span>
           </div>
 
           <button
             onClick={() => setZoom((z) => Math.min(z * 1.2, 3))}
-            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
-            title="Zoom In"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[var(--ws-raised)] rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+            title="Zoom in"
           >
-            <ZoomIn className="w-4 h-4" />
+            <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
           </button>
           <button
             onClick={() => setZoom((z) => Math.max(z * 0.8, 0.3))}
-            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
-            title="Zoom Out"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[var(--ws-raised)] rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+            title="Zoom out"
           >
-            <ZoomOut className="w-4 h-4" />
+            <ZoomOut className="w-4 h-4" strokeWidth={1.5} />
           </button>
           <button
             onClick={resetView}
-            className="p-1.5 hover:bg-lne-elevated rounded-lg text-lne-text-secondary hover:text-lne-text transition-colors"
-            title="Reset View"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[var(--ws-raised)] rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] ws-transition"
+            title="Reset view"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
           </button>
 
           <button
             onClick={() => {
-              const saved = (typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null);
+              const saved = typeof window !== 'undefined' ? localStorage.getItem('lne_document_mode_preference') : null;
               setViewMode(saved === 'edit' || saved === 'split' || saved === 'preview' ? saved : 'preview');
             }}
-            className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-lne-text-muted hover:text-rose-600 rounded-lg transition-colors ml-1"
-            title="Exit Graph View"
+            className="w-7 h-7 flex items-center justify-center hover:bg-[var(--ws-raised)] text-[var(--ws-text-muted)] hover:text-[var(--ws-text-primary)] rounded-lg ws-transition ml-1"
+            title="Exit graph view"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </div>
 
       {/* Physics Canvas */}
-      <div className="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing">
+      <div ref={containerRef} className="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing">
         <canvas
           ref={canvasRef}
-          width={1400}
-          height={900}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
           onClick={handleClick}
           onWheel={handleWheel}
           className="w-full h-full block"
         />
 
-        {/* Tip pill */}
-        <div className="absolute bottom-4 left-4 text-[11px] text-lne-text-muted font-mono pointer-events-none bg-lne-surface/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-lne-border shadow-tactile-sm">
-          Click node to open • Drag node to move • Scroll to zoom • Drag canvas to pan
+        <div className="hidden sm:block absolute bottom-4 left-4 text-xs text-[var(--ws-text-muted)] font-mono pointer-events-none bg-[var(--ws-surface)] px-3 py-1.5 rounded-lg border border-[var(--ws-border)]">
+          Click node to open · Drag node to move · Scroll to zoom
         </div>
       </div>
     </div>

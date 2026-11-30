@@ -86,6 +86,185 @@
   background: var(--text-muted);
 }
 
+/* ============================================================================
+   Workspace Scoped Design Tokens (Graphite Ramp + Quiet Chrome)
+   Landing page (:root / .dark outside .lne-workspace) remains untouched.
+   ============================================================================ */
+.lne-workspace {
+  --ws-bg-deep: #f7f5f0;
+  --ws-bg: #f7f5f0;
+  --ws-surface: #ffffff;
+  --ws-raised: #f5eccc;
+  --ws-text-primary: #171717;
+  --ws-text-secondary: #525252;
+  --ws-text-muted: #737373;
+  --ws-border: rgba(23, 23, 23, 0.1);
+  --ws-border-strong: rgba(23, 23, 23, 0.2);
+  --ws-accent: #ff5b18;
+  --ws-accent-hover: #e04b0e;
+  --ws-accent-soft: rgba(255, 91, 24, 0.1);
+  --ws-active-bg: #171717;
+  --ws-active-text: #f7f5f0;
+  --ws-positive: #16a34a;
+  --ws-negative: #dc2626;
+  --ws-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Map lne-* utility variables inside workspace */
+  --bg-canvas: var(--ws-bg-deep);
+  --bg-paper: var(--ws-bg);
+  --surface: var(--ws-surface);
+  --surface-elevated: var(--ws-raised);
+  --text-primary: var(--ws-text-primary);
+  --text-secondary: var(--ws-text-secondary);
+  --text-muted: var(--ws-text-muted);
+  --border-primary: var(--ws-border);
+  --border-strong: var(--ws-border-strong);
+  --accent: var(--ws-accent);
+  --accent-hover: var(--ws-accent-hover);
+  --accent-soft: var(--ws-accent-soft);
+  --focus-ring: rgba(255, 91, 24, 0.32);
+  --selection: rgba(255, 202, 8, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .lne-workspace {
+  --ws-bg-deep: #171717;
+  --ws-bg: #1c1c1a;
+  --ws-surface: #20201d;
+  --ws-raised: #262624;
+  --ws-text-primary: #f7f5f0;
+  --ws-text-secondary: #b8b8b5;
+  --ws-text-muted: #8a8a85;
+  --ws-border: rgba(247, 245, 240, 0.1);
+  --ws-border-strong: rgba(247, 245, 240, 0.2);
+  --ws-accent: #ffca08;
+  --ws-accent-hover: #ffd43a;
+  --ws-accent-soft: rgba(255, 202, 8, 0.14);
+  --ws-active-bg: #ffca08;
+  --ws-active-text: #171717;
+  --ws-positive: #4cc38a;
+  --ws-negative: #e5484d;
+
+  --bg-canvas: var(--ws-bg-deep);
+  --bg-paper: var(--ws-bg);
+  --surface: var(--ws-surface);
+  --surface-elevated: var(--ws-raised);
+  --text-primary: var(--ws-text-primary);
+  --text-secondary: var(--ws-text-secondary);
+  --text-muted: var(--ws-text-muted);
+  --border-primary: var(--ws-border);
+  --border-strong: var(--ws-border-strong);
+  --accent: var(--ws-accent);
+  --accent-hover: var(--ws-accent-hover);
+  --accent-soft: var(--ws-accent-soft);
+  --focus-ring: rgba(255, 202, 8, 0.4);
+  --selection: rgba(255, 202, 8, 0.28);
+}
+
+.lne-workspace ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lne-workspace ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lne-workspace ::-webkit-scrollbar-thumb {
+  background: rgba(23, 23, 23, 0.16);
+  border-radius: 3px;
+}
+
+.dark .lne-workspace ::-webkit-scrollbar-thumb {
+  background: rgba(237, 237, 237, 0.16);
+}
+
+.lne-workspace ::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 23, 23, 0.28);
+}
+
+.dark .lne-workspace ::-webkit-scrollbar-thumb:hover {
+  background: rgba(237, 237, 237, 0.28);
+}
+
+.lne-workspace .ws-transition {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ws-ease);
+}
+
+.lne-workspace button:focus-visible,
+.lne-workspace input:not(.ws-no-focus-ring):focus-visible,
+.lne-workspace select:focus-visible,
+.lne-workspace textarea:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 1px;
+}
+
+.lne-workspace .ws-no-focus-ring:focus-visible {
+  outline: none;
+}
+
+/* Workspace CodeMirror & KaTeX overrides */
+.lne-workspace .cm-editor {
+  height: 100%;
+  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+  background-color: transparent !important;
+  color: var(--ws-text-primary) !important;
+}
+
+.lne-workspace .cm-editor .cm-scroller {
+  line-height: 1.75;
+}
+
+.lne-workspace .cm-editor.cm-focused {
+  outline: none !important;
+}
+
+.lne-workspace .cm-gutters {
+  background-color: transparent !important;
+  border-right: 1px solid var(--ws-border) !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lne-workspace .cm-activeLineGutter {
+  background-color: transparent !important;
+  color: var(--ws-accent) !important;
+  font-weight: 500;
+}
+
+.lne-workspace .cm-activeLine {
+  background-color: rgba(23, 23, 23, 0.025) !important;
+}
+
+.dark .lne-workspace .cm-activeLine {
+  background-color: rgba(237, 237, 237, 0.03) !important;
+}
+
+.lne-workspace .cm-cursor {
+  border-left-color: var(--ws-accent) !important;
+  border-left-width: 2px !important;
+}
+
+.lne-workspace .cm-selectionBackground,
+.lne-workspace ::selection {
+  background-color: var(--selection) !important;
+}
+
+/* KaTeX Equations in Workspace Document */
+.lne-workspace .katex-display {
+  margin: 1.25rem 0 !important;
+  padding: 0.85rem 1.25rem !important;
+  background-color: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  overflow-x: auto;
+  box-shadow: none;
+}
+
 /* CodeMirror 6 Custom Styling with Playful Intellectualism */
 .cm-editor {
   height: 100%;
@@ -148,69 +327,138 @@
   font-size: 1.05em !important;
 }
 
-/* Markdown Rendered Document Preview */
-.markdown-preview h1,
-.markdown-preview h2,
-.markdown-preview h3,
-.markdown-preview h4 {
+/* Markdown Rendered Document Preview (Workspace) */
+.lne-workspace .markdown-preview h1,
+.lne-workspace .markdown-preview h2,
+.lne-workspace .markdown-preview h3,
+.lne-workspace .markdown-preview h4 {
   font-family: 'Manrope', system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.025em;
-  color: var(--text-primary);
+  color: var(--ws-text-primary);
 }
 
-.markdown-preview h1 {
-  font-size: 2rem;
-  font-weight: 800;
+.lne-workspace .markdown-preview h1 {
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
   margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border-primary);
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ws-border);
 }
 
-.markdown-preview h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
+.lne-workspace .markdown-preview h2 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   line-height: 1.25;
-  margin-top: 1.5rem;
+  margin-top: 2rem;
   margin-bottom: 0.75rem;
 }
 
-.markdown-preview h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.3;
+.lne-workspace .markdown-preview h3 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.lne-workspace .markdown-preview h4 {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
 }
 
-.markdown-preview h4 {
-  font-size: 1.05rem;
-  font-weight: 600;
-  line-height: 1.4;
-  margin-top: 1rem;
-  margin-bottom: 0.4rem;
-}
-
-.markdown-preview p {
-  margin-top: 0.65rem;
-  margin-bottom: 0.65rem;
+.lne-workspace .markdown-preview p {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
   line-height: 1.7;
+  color: var(--ws-text-primary);
 }
 
-.markdown-preview blockquote {
-  border-left: 3px solid var(--accent);
-  background-color: var(--accent-soft);
-  padding: 0.75rem 1.15rem;
+.lne-workspace .markdown-preview strong {
+  font-weight: 600;
+}
+
+.lne-workspace .markdown-preview em {
+  font-style: normal;
+  color: var(--ws-text-secondary);
+}
+
+.lne-workspace .markdown-preview blockquote {
+  border-left: 2px solid var(--ws-accent);
+  background-color: var(--ws-raised);
+  padding: 0.75rem 1rem;
   border-radius: 0 8px 8px 0;
   margin: 1rem 0;
   font-style: normal;
-  color: var(--text-secondary);
+  color: var(--ws-text-secondary);
 }
 
-.markdown-preview pre {
-  background-color: var(--surface) !important;
-  border: 1px solid var(--border-primary);
+.lne-workspace .markdown-preview .document-metadata-banner {
+  background-color: #f5eccc;
+  border: 1px solid var(--ws-border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+}
+
+.dark .lne-workspace .markdown-preview .document-metadata-banner {
+  background-color: var(--ws-raised);
+}
+
+.lne-workspace .markdown-preview .document-metadata-banner > div:first-child {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--ws-text-muted);
+}
+
+.lne-workspace .markdown-preview .document-metadata-banner > div:nth-child(2) {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ws-text-primary);
+}
+
+.lne-workspace .markdown-preview .callout {
+  border-radius: 10px;
+  border: 1px solid var(--ws-border);
+  border-left-width: 3px;
+  padding: 12px 16px;
+}
+
+.lne-workspace .markdown-preview .callout-title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.lne-workspace .markdown-preview .code-block-container {
+  border-radius: 12px;
+  border: 1px solid var(--ws-border);
+  background-color: var(--ws-surface);
+  box-shadow: none;
+}
+
+.lne-workspace .markdown-preview .code-header {
+  background-color: var(--ws-raised);
+  border-bottom: 1px solid var(--ws-border);
+  color: var(--ws-text-muted);
+  opacity: 1;
+}
+
+.lne-workspace .markdown-preview pre {
+  background-color: var(--ws-surface) !important;
+  border: 1px solid var(--ws-border);
   border-radius: 10px;
   padding: 1rem;
   font-family: 'JetBrains Mono', monospace;
@@ -220,97 +468,110 @@
   overflow-x: auto;
 }
 
-.markdown-preview code:not(pre code) {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.88em;
-  padding: 0.15rem 0.4rem;
-  border-radius: 6px;
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--border-primary);
-  color: var(--accent);
+.lne-workspace .markdown-preview .code-block-container pre {
+  border: none;
+  border-radius: 0;
+  margin: 0;
 }
 
-.markdown-preview table {
+.lne-workspace .markdown-preview code:not(pre code) {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.875em;
+  padding: 0.125rem 0.375rem;
+  border-radius: 6px;
+  background-color: var(--ws-bg);
+  border: 1px solid var(--ws-border);
+  color: #e04b0e;
+}
+
+.dark .lne-workspace .markdown-preview code:not(pre code) {
+  color: #ffca08;
+}
+
+.lne-workspace .markdown-preview table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   margin: 1.25rem 0;
-  border: 1px solid var(--border-primary);
+  border: 1px solid var(--ws-border);
   border-radius: 10px;
   overflow: hidden;
 }
 
-.markdown-preview th {
-  background-color: var(--surface-elevated);
+.lne-workspace .markdown-preview th {
+  background-color: var(--ws-raised);
   padding: 0.65rem 0.85rem;
   text-align: left;
   font-size: 12px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--border-primary);
+  font-weight: 500;
+  border-bottom: 1px solid var(--ws-border);
 }
 
-.markdown-preview td {
+.lne-workspace .markdown-preview td {
   padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--ws-border);
   font-size: 13px;
 }
 
-.markdown-preview tr:last-child td {
+.lne-workspace .markdown-preview tr:last-child td {
   border-bottom: none;
 }
 
 /* Wikilinks & Tags in Preview */
-.markdown-preview a.wikilink {
-  color: var(--accent);
+.lne-workspace .markdown-preview a.wikilink {
+  color: #d9460b;
   text-decoration: none;
   font-weight: 500;
-  padding: 0.1rem 0.35rem;
-  border-radius: 5px;
-  background-color: var(--accent-soft);
-  transition: all 0.15s ease;
+  padding: 0.1rem 0.375rem;
+  border-radius: 6px;
+  background-color: rgba(255, 91, 24, 0.1);
+  transition: background-color 150ms var(--ws-ease), color 150ms var(--ws-ease);
 }
 
-.markdown-preview a.wikilink:hover {
+.dark .lne-workspace .markdown-preview a.wikilink {
+  color: #ffca08;
+  background-color: rgba(255, 202, 8, 0.14);
+}
+
+.lne-workspace .markdown-preview a.wikilink:hover {
   text-decoration: underline;
-  opacity: 0.85;
+  text-underline-offset: 2px;
 }
 
-.markdown-preview span.lne-tag {
+.lne-workspace .markdown-preview span.lne-tag,
+.lne-workspace .markdown-preview a.lne-tag {
   display: inline-flex;
   align-items: center;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  font-weight: 500;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  background-color: #EEF6E6;
-  color: #4A7A25;
-  border: 1px solid #D6E8C5;
+  font-weight: 400;
+  padding: 0.125rem 0.5rem;
+  border-radius: 6px;
+  background-color: var(--ws-bg);
+  color: var(--ws-text-secondary);
+  border: 1px solid var(--ws-border);
   cursor: pointer;
-  margin: 0 0.2rem;
-  transition: all 0.15s ease;
+  margin: 0 0.15rem;
+  text-decoration: none;
+  transition: border-color 150ms var(--ws-ease), color 150ms var(--ws-ease);
 }
 
-.dark .markdown-preview span.lne-tag {
-  background-color: rgba(168, 206, 131, 0.15);
-  color: #A8CE83;
-  border-color: rgba(168, 206, 131, 0.3);
-}
-
-.markdown-preview span.lne-tag:hover {
-  transform: translateY(-1px);
+.lne-workspace .markdown-preview span.lne-tag:hover,
+.lne-workspace .markdown-preview a.lne-tag:hover {
+  color: var(--ws-text-primary);
+  border-color: var(--ws-border-strong);
 }
 
 /* Mermaid Diagram Containers */
-.mermaid-diagram-container {
+.lne-workspace .mermaid-diagram-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: var(--surface);
-  border: 1px solid var(--border-primary);
+  background-color: var(--ws-surface);
+  border: 1px solid var(--ws-border);
   border-radius: 12px;
   padding: 1.5rem;
   margin: 1.25rem 0;
   overflow-x: auto;
-  box-shadow: 0 1px 3px rgba(23, 23, 21, 0.03);
+  box-shadow: none;
 }

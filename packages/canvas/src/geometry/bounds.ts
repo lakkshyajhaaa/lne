@@ -1,5 +1,6 @@
 import { Bounds2D, CanvasElement, Point2D } from '../model/types.js';
 import { rotatePoint } from './point.js';
+import { isCurvedPath, sampleLineOrArrowLocalPoints } from './arrow-path.js';
 
 export function createBounds(minX: number, minY: number, maxX: number, maxY: number): Bounds2D {
   return {
@@ -20,6 +21,28 @@ export function boundsFromElement(el: CanvasElement): Bounds2D {
   const cx = el.x + el.width / 2;
   const cy = el.y + el.height / 2;
   const center: Point2D = { x: cx, y: cy };
+
+  if (el.type === 'line' || el.type === 'arrow') {
+    const pts = isCurvedPath(el) ? sampleLineOrArrowLocalPoints(el, 24) : el.points;
+    if (pts && pts.length > 0) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const p of pts) {
+        const worldPt =
+          Math.abs(el.rotation) < 1e-6
+            ? { x: el.x + p.x, y: el.y + p.y }
+            : rotatePoint({ x: el.x + p.x, y: el.y + p.y }, center, el.rotation);
+        if (worldPt.x < minX) minX = worldPt.x;
+        if (worldPt.y < minY) minY = worldPt.y;
+        if (worldPt.x > maxX) maxX = worldPt.x;
+        if (worldPt.y > maxY) maxY = worldPt.y;
+      }
+      const base = createBounds(minX, minY, maxX, maxY);
+      return el.label ? expandBounds(base, 22) : base;
+    }
+  }
 
   if (Math.abs(el.rotation) < 1e-6) {
     return createBounds(el.x, el.y, el.x + el.width, el.y + el.height);
